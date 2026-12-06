@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  attack:
+    name: Every level has a bypass, impossible has none
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: fednet:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Start the vulnerable instance
+        run: docker run -d --name fednet -p 3000:3000 -e PORT=3000 fednet:ci
+
+      - name: Start the hardened twin (HARDENED=1 alias)
+        run: docker run -d --name fednet-hard -p 3001:3000 -e PORT=3000 -e HARDENED=1 fednet:ci
+
+      - name: Wait for both instances
+        run: |
+          for port in 3000 3001; do
+            for i in $(seq 1 60); do
+              if curl -sf "http://127.0.0.1:$port/healthz" > /dev/null; then echo "port $port up after ${i}s"; break; fi
+              sleep 1
+              if [ "$i" = "60" ]; then echo "::error::port $port never came up"; docker ps -a; docker logs fednet; exit 1; fi
+            done
+          done
+
+      - name: The HARDENED env alias really is impossible
+        run: |
+          meta=$(curl -s http://127.0.0.1:3001/api/meta)
+          echo "$meta"
+          echo "$meta" | grep -q '"securityLevel":"impossible"'
+
+      - name: Attack low, medium, high and impossible
+        run: |
+          for level in low medium high impossible; do
+            echo "::group::$level"
+            docker restart fednet > /dev/null
+            for i in $(seq 1 60); do
+              if curl -sf http://127.0.0.1:3000/healthz > /dev/null; then break; fi
+              sleep 1
+            done
+            LEVEL=$level BASE=http://127.0.0.1:3000 SHOP_PORT=3000 bash scripts/attack.sh
+            echo "::endgroup::"
+          done
+
+      - name: The hardened twin survives the same suite
+        run: LEVEL=impossible BASE=http://127.0.0.1:3001 SHOP_PORT=3000 bash scripts/attack.sh
+
+      - name: Logs
+        if: always()
+        run: |
+          echo '--- app ---'; docker logs fednet 2>&1 | tail -60 || true
+          echo '--- twin ---'; docker logs fednet-hard 2>&1 | tail -20 || true

@@ -1,0 +1,18 @@
+{
+  "name": "fednet-portal",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "FEDNET: fictional US federal portal (FBI case console, CIA analyst workspace, operations desk) built as a vulnerable-by-design lab where every flaw is a realistic developer mistake.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "attack": "bash scripts/attack.sh"
+  },
+  "dependencies": {
+    "express": "4.21.2"
+  }
+}

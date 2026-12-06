@@ -1,0 +1,7 @@
+node_modules/
+npm-debug.log*
+.DS_Store
+data/evidence/*
+!data/evidence/.gitkeep
+data/private/*
+!data/private/.gitkeep

@@ -1,0 +1,55 @@
+name: Deploy to Railway
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: railway-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      RAILWAY_DEPLOY_HOOK: ${{ secrets.RAILWAY_DEPLOY_HOOK }}
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE }}
+      RAILWAY_URL: ${{ vars.RAILWAY_URL }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy with a Railway deploy hook
+        if: env.RAILWAY_DEPLOY_HOOK != ''
+        run: |
+          curl -fsS -X POST "$RAILWAY_DEPLOY_HOOK" -H 'Content-Type: application/json' \
+            --data '{"source":"github-actions"}'
+          echo "Deploy hook triggered."
+
+      - name: Deploy with the Railway CLI
+        if: env.RAILWAY_DEPLOY_HOOK == '' && env.RAILWAY_TOKEN != ''
+        run: |
+          npm install -g @railway/cli
+          if [ -n "$RAILWAY_SERVICE" ]; then railway up --ci --service "$RAILWAY_SERVICE"; else railway up --ci; fi
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+
+      - name: No Railway credentials configured
+        if: env.RAILWAY_DEPLOY_HOOK == '' && env.RAILWAY_TOKEN == ''
+        run: |
+          echo "::notice title=Railway not connected::No RAILWAY_DEPLOY_HOOK or RAILWAY_TOKEN secret is set. If Railway is connected to this repository in the dashboard it already deploys on every push."
+
+      - name: Verify the deployment
+        if: env.RAILWAY_URL != ''
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "${RAILWAY_URL%/}/healthz" || true)
+            if [ "$code" = "200" ]; then echo "FEDNET is live at ${RAILWAY_URL}"; exit 0; fi
+            sleep 10
+          done
+          echo "::warning::Could not reach ${RAILWAY_URL} yet. Check the Railway deploy logs."
