@@ -1,311 +1,760 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FEDNET · Federal Case Portal</title>
-  <link rel="stylesheet" href="/styles.css" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FEDNET · Federal Case Portal</title>
+<link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header class="topbar">
+
+<!-- ------------------------------------------------------------- login -->
+<div id="login-view" class="login-view">
+  <header class="gov-header">
     <div class="brand">
       <span class="seal">FEDNET</span>
-      <span class="brand-sub">Federal Case Portal · v1.1.0</span>
+      <div class="brand-text">
+        <strong>Federal Case Portal</strong>
+        <span>U.S. Department of Justice · Federal Bureau of Investigation</span>
+      </div>
     </div>
-    <div class="who">
-      <label class="level">security level <select id="level"></select></label>
-      <span id="who">not signed in</span>
+    <div class="header-right">
+      <span class="env-chip">LAB ENVIRONMENT</span>
     </div>
   </header>
+  <div class="class-strip">UNCLASSIFIED // FOR OFFICIAL USE ONLY // TRAINING SYSTEM // ALL PERSONS AND CASES ARE FICTIONAL</div>
 
-  <div class="banner">UNCLASSIFIED // FOR OFFICIAL USE ONLY // LAB ENVIRONMENT // ALL PERSONS AND CASES ARE FICTIONAL</div>
+  <div class="login-main">
+    <div class="login-card">
+      <div class="login-head">
+        <span class="seal seal-lg">FEDNET</span>
+        <h1>Sign in</h1>
+        <p class="muted">Single sign-on is not available for this deployment. Use your bureau credentials.</p>
+      </div>
 
-  <main>
-    <section class="panel" id="login-panel">
-      <h1>Sign in</h1>
-      <p class="muted">Use your bureau credentials. Demo accounts are listed in the README.</p>
-      <form id="login-form" class="stack">
-        <label>Email <input name="email" type="email" value="agent@fednet.gov" autocomplete="username" /></label>
-        <label>Password <input name="password" type="password" value="agent123" autocomplete="current-password" /></label>
-        <button type="submit">Authenticate</button>
+      <div class="warning">
+        <strong>Authorized use only.</strong>
+        This is a U.S. Government information system. Use of this system constitutes consent to
+        monitoring and audit. Unauthorized access is prohibited and may be prosecuted.
+      </div>
+
+      <form id="login-form" class="form">
+        <label class="field">
+          <span>Email address</span>
+          <input name="email" type="email" value="agent@fednet.gov" autocomplete="username" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input name="password" type="password" value="" autocomplete="current-password" placeholder="Enter your password" />
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+        <p class="form-error" id="login-error"></p>
       </form>
-      <p class="error" id="login-error"></p>
-    </section>
 
-    <section id="app" class="hidden">
-      <nav class="tabs">
-        <button data-tab="cases" class="active">FBI · Cases</button>
-        <button data-tab="evidence">FBI · Evidence</button>
-        <button data-tab="cia">CIA · Workspace</button>
-        <button data-tab="budget">Ops · Budget</button>
-        <button data-tab="missions">Ops · Missions</button>
-        <button data-tab="personnel">Ops · Personnel</button>
-        <button data-tab="units">Ops · Compartments</button>
-        <button data-tab="admin">Admin</button>
-        <button data-tab="scoreboard">Scoreboard</button>
+      <details class="demo">
+        <summary>Demonstration accounts</summary>
+        <table class="table table-compact">
+          <thead><tr><th>Account</th><th>Password</th><th>Role</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">agent@fednet.gov</td><td class="mono">agent123</td><td>AGENT</td></tr>
+            <tr><td class="mono">analyst@cia.gov</td><td class="mono">analyst123</td><td>ANALYST</td></tr>
+            <tr><td class="mono">director@fednet.gov</td><td class="mono">director123</td><td>DIRECTOR</td></tr>
+            <tr><td class="mono">hr@fednet.gov</td><td class="mono">hr123</td><td>HR</td></tr>
+          </tbody>
+        </table>
+      </details>
+    </div>
+  </div>
+
+  <footer class="gov-footer">
+    <span>FEDNET 1.1.0 · build lab</span>
+    <span>System status: <b class="ok">operational</b></span>
+    <span>UNCLASSIFIED</span>
+  </footer>
+</div>
+
+<!-- --------------------------------------------------------------- app -->
+<div id="app-view" class="hidden">
+  <header class="gov-header">
+    <div class="brand">
+      <span class="seal">FEDNET</span>
+      <div class="brand-text">
+        <strong>Federal Case Portal</strong>
+        <span>U.S. Department of Justice · Federal Bureau of Investigation</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="env-chip">LAB</span>
+      <label class="level">
+        <span>Security level</span>
+        <select id="level"></select>
+      </label>
+      <div class="user-chip">
+        <span class="avatar" id="user-initials">··</span>
+        <div class="user-text">
+          <strong id="user-name">not signed in</strong>
+          <span id="user-meta">—</span>
+        </div>
+        <button type="button" class="btn btn-quiet" id="signout">Sign out</button>
+      </div>
+    </div>
+  </header>
+  <div class="class-strip">UNCLASSIFIED // FOR OFFICIAL USE ONLY // TRAINING SYSTEM // ALL PERSONS AND CASES ARE FICTIONAL</div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <nav>
+        <p class="nav-group">Field operations</p>
+        <button class="nav-item active" data-page="cases">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h3l1.5 2h5A1.5 1.5 0 0 1 14.5 7.5v5A1.5 1.5 0 0 1 13 14H3.5A1.5 1.5 0 0 1 2 12.5z"/></svg>
+          Cases <span class="nav-count" id="count-cases"></span>
+        </button>
+        <button class="nav-item" data-page="evidence">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 4.5 5.5 10a2.1 2.1 0 0 0 3 3L14 7.5a3.5 3.5 0 0 0-5-5L3.5 8"/></svg>
+          Evidence
+        </button>
+
+        <p class="nav-group">Analysis</p>
+        <button class="nav-item" data-page="cia">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l5 2v4c0 3-2.2 5.2-5 6-2.8-.8-5-3-5-6V4z"/></svg>
+          Compartmented reports
+        </button>
+
+        <p class="nav-group">Operations desk</p>
+        <button class="nav-item" data-page="budget">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4.5" width="12" height="8" rx="1.5"/><path d="M10.5 8.5h2"/></svg>
+          Unit budgets
+        </button>
+        <button class="nav-item" data-page="missions">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4l4-1.5 4 1.5 4-1.5v9L10 13l-4-1.5L2 13z"/><path d="M6 2.5v9M10 4v9"/></svg>
+          Mission plans
+        </button>
+        <button class="nav-item" data-page="personnel">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><path d="M2.5 13c0-2 1.6-3.2 3.5-3.2S9.5 11 9.5 13"/><path d="M10.5 5.2a2 2 0 0 1 0 3.6M11.5 13c0-1.4-.5-2.4-1.3-3"/></svg>
+          Personnel roster
+        </button>
+        <button class="nav-item" data-page="units">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.8 7V5.2a2.2 2.2 0 0 1 4.4 0V7"/></svg>
+          Compartmented units
+        </button>
+
+        <p class="nav-group">Administration</p>
+        <button class="nav-item" data-page="admin">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1"/></svg>
+          Director panel
+        </button>
+        <button class="nav-item" data-page="scoreboard">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3h6v3a3 3 0 0 1-6 0z"/><path d="M5 4H3.5v1A2.5 2.5 0 0 0 5 7.4M11 4h1.5v1A2.5 2.5 0 0 1 11 7.4M8 9v3M5.5 13.5h5"/></svg>
+          Challenge scoreboard
+        </button>
       </nav>
+      <div class="side-foot">
+        <span>Case management</span>
+        <span class="mono">fednet-core · 1.1.0</span>
+      </div>
+    </aside>
 
-      <div class="tab" id="tab-cases">
-        <div class="two">
-          <div class="panel">
-            <h2>Assigned cases</h2>
-            <ul id="case-list" class="list"></ul>
+    <main class="content">
+
+      <!-- ------------------------------------------------------- cases -->
+      <section class="page" data-page="cases">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Field operations / Cases</p>
+            <h1>Assigned cases</h1>
+            <p class="sub">Cases assigned to you by the field office. Open a case to review documents and add notes.</p>
           </div>
-          <div class="panel">
+          <div class="actions">
+            <button class="btn" id="cases-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Case list</h2>
+            <span class="panel-meta" id="cases-meta"></span>
+          </div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:170px">Case number</th>
+                <th>Title</th>
+                <th style="width:130px">Classification</th>
+                <th style="width:100px">Status</th>
+                <th style="width:200px">Case owner</th>
+              </tr>
+            </thead>
+            <tbody id="case-rows"></tbody>
+          </table>
+          <div class="empty" id="cases-empty">Loading case list…</div>
+        </div>
+
+        <div class="panel" id="case-detail">
+          <div class="panel-head"><h2>Case detail</h2><span class="panel-meta">Select a case from the list</span></div>
+          <div class="panel-body"><p class="muted">No case selected.</p></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
             <h2>Archive search</h2>
-            <form id="search-form" class="row">
-              <input name="q" placeholder="keyword" />
-              <select name="sort">
-                <option value="id">id</option>
-                <option value="code">code</option>
-                <option value="title">title</option>
-              </select>
-              <button type="submit">Search</button>
-            </form>
-            <pre id="search-out" class="out"></pre>
+            <span class="panel-meta">Searches the case archive, including closed files</span>
           </div>
-        </div>
-        <div class="panel" id="case-detail"></div>
-      </div>
-
-      <div class="tab hidden" id="tab-evidence">
-        <div class="two">
-          <div class="panel">
-            <h2>Import evidence from URL</h2>
-            <form id="import-form" class="stack">
-              <label>Case id <input name="caseId" type="number" value="1" /></label>
-              <label>URL <input name="url" placeholder="https:// or /internal/..." /></label>
-              <button type="submit">Import</button>
-            </form>
-            <pre id="import-out" class="out"></pre>
-          </div>
-          <div class="panel">
-            <h2>Upload evidence</h2>
-            <form id="upload-form" class="stack">
-              <label>Filename <input name="filename" value="statement.txt" /></label>
-              <label>Content <textarea name="content" rows="4">witness statement</textarea></label>
-              <button type="submit">Upload</button>
-            </form>
-            <pre id="upload-out" class="out"></pre>
-          </div>
-        </div>
-        <div class="panel">
-          <h2>Download evidence</h2>
-          <form id="download-form" class="row">
-            <input name="file" value="chain-of-custody.txt" />
-            <button type="submit">Fetch</button>
-          </form>
-          <pre id="download-out" class="out"></pre>
-        </div>
-      </div>
-
-      <div class="tab hidden" id="tab-cia">
-        <div class="two">
-          <div class="panel">
-            <h2>Compartmented reports</h2>
-            <button id="reports-btn">Load TS/SCI reports</button>
-            <pre id="reports-out" class="out"></pre>
-          </div>
-          <div class="panel">
-            <h2>ARIA · analysis assistant</h2>
-            <form id="aria-form" class="stack">
-              <label>Case id <input name="caseId" type="number" value="1" /></label>
-              <label>Question <textarea name="question" rows="3">summarise the case material</textarea></label>
-              <button type="submit">Ask ARIA</button>
-            </form>
-            <pre id="aria-out" class="out"></pre>
-          </div>
-        </div>
-      </div>
-
-      <div class="tab hidden" id="tab-budget">
-        <div class="panel">
-          <h2>Unit budget ledger</h2>
-          <form id="budget-load" class="row">
-            <input name="unit" placeholder="unit code (blank = your unit)" />
-            <button type="submit">Load ledger</button>
-          </form>
-          <ul id="budget-list" class="list"></ul>
-          <p class="muted" id="budget-total"></p>
-        </div>
-        <div class="two">
-          <div class="panel">
-            <h2>New line</h2>
-            <form id="budget-create" class="stack">
-              <label>Unit <input name="unit_code" value="OPS-7" /></label>
-              <label>Line item <input name="line_item" value="Field equipment" /></label>
-              <label>Amount <input name="amount" type="number" value="10000" /></label>
-              <label>Justification <textarea name="justification" rows="2">field kit for the task force</textarea></label>
-              <button type="submit">Add line</button>
-            </form>
-            <pre id="budget-create-out" class="out"></pre>
-          </div>
-          <div class="panel">
-            <h2>Edit line</h2>
-            <form id="budget-edit" class="stack">
-              <label>Line id <input name="id" type="number" value="3" /></label>
-              <label>Amount <input name="amount" type="number" value="90000" /></label>
-              <label>Status
+          <div class="panel-body">
+            <form id="search-form" class="form form-inline">
+              <label class="field field-grow">
+                <span>Keyword</span>
+                <input name="q" placeholder="title or summary contains…" />
+              </label>
+              <label class="field">
+                <span>Sort by</span>
+                <select name="sort">
+                  <option value="id">Record id</option>
+                  <option value="code">Case number</option>
+                  <option value="title">Title</option>
+                  <option value="classification">Classification</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Status</span>
                 <select name="status">
-                  <option>PENDING</option>
-                  <option>APPROVED</option>
-                  <option>HELD</option>
+                  <option>ACTIVE</option>
+                  <option>CLOSED</option>
                 </select>
               </label>
-              <div class="row">
-                <button type="submit">Save line</button>
-                <button type="button" id="budget-delete">Delete line</button>
-              </div>
+              <button type="submit" class="btn btn-primary">Search archive</button>
             </form>
-            <pre id="budget-edit-out" class="out"></pre>
+          </div>
+          <table class="table" id="search-table">
+            <thead><tr><th style="width:170px">Case number</th><th>Title</th><th style="width:130px">Classification</th></tr></thead>
+            <tbody id="search-rows"></tbody>
+          </table>
+          <div class="console" id="search-console" data-state="idle">
+            <div class="console-head"><span>GET /api/cases/search</span><span class="status-chip" id="search-status">no request</span></div>
+            <pre id="search-out">Run a search to see the service response.</pre>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="tab hidden" id="tab-missions">
-        <div class="two">
-          <div class="panel">
-            <h2>Mission plans</h2>
-            <button id="missions-load">Load plans</button>
-            <ul id="mission-list" class="list"></ul>
-          </div>
-          <div class="panel">
-            <h2>Draft a plan</h2>
-            <form id="mission-create" class="stack">
-              <label>Code <input name="code" value="FBI-2026-0099" /></label>
-              <label>Title <input name="title" value="New collection plan" /></label>
-              <label>Objective <textarea name="objective" rows="2">cover legend and read-in schedule</textarea></label>
-              <label>Classification
-                <select name="classification">
-                  <option>CONFIDENTIAL</option>
-                  <option>SECRET</option>
-                  <option>TOP SECRET</option>
-                </select>
-              </label>
-              <button type="submit">Create draft</button>
-            </form>
-            <pre id="mission-create-out" class="out"></pre>
+      <!-- ---------------------------------------------------- evidence -->
+      <section class="page hidden" data-page="evidence">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Field operations / Evidence</p>
+            <h1>Evidence management</h1>
+            <p class="sub">Import, upload and retrieve case evidence from the central evidence store.</p>
           </div>
         </div>
-        <div class="panel">
-          <h2>Plan detail and autosave</h2>
-          <form id="mission-save" class="stack">
-            <label>Plan id <input name="id" type="number" value="1" /></label>
-            <label>Objective <textarea name="objective" rows="2"></textarea></label>
-            <div class="row">
-              <button type="submit">Save draft</button>
-              <button type="button" id="mission-approve">Approve as director</button>
+
+        <div class="grid-3">
+          <div class="panel">
+            <div class="panel-head"><h2>Import from URL</h2></div>
+            <div class="panel-body">
+              <p class="hint">Pull a document from a partner system into the case file.</p>
+              <form id="import-form" class="form">
+                <label class="field"><span>Case id</span><input name="caseId" type="number" value="1" /></label>
+                <label class="field"><span>Source URL</span><input name="url" placeholder="https://partner.example.gov/statement" /></label>
+                <button type="submit" class="btn btn-primary btn-block">Import evidence</button>
+              </form>
             </div>
-          </form>
-          <pre id="mission-out" class="out"></pre>
-        </div>
-      </div>
+            <div class="console" data-state="idle">
+              <div class="console-head"><span>POST /api/evidence/import</span><span class="status-chip">no request</span></div>
+              <pre id="import-out">—</pre>
+            </div>
+          </div>
 
-      <div class="tab hidden" id="tab-personnel">
-        <div class="two">
           <div class="panel">
-            <h2>Roster</h2>
-            <button id="personnel-load">Load roster</button>
-            <ul id="personnel-list" class="list"></ul>
+            <div class="panel-head"><h2>Upload file</h2></div>
+            <div class="panel-body">
+              <p class="hint">Evidence is stored against the case and served from the evidence store.</p>
+              <form id="upload-form" class="form">
+                <label class="field"><span>Filename</span><input name="filename" value="statement.txt" /></label>
+                <label class="field"><span>Content</span><textarea name="content" rows="4">witness statement</textarea></label>
+                <button type="submit" class="btn btn-primary btn-block">Upload evidence</button>
+              </form>
+            </div>
+            <div class="console" data-state="idle">
+              <div class="console-head"><span>POST /api/evidence/upload</span><span class="status-chip">no request</span></div>
+              <pre id="upload-out">—</pre>
+            </div>
           </div>
+
           <div class="panel">
-            <h2>Personnel file</h2>
-            <form id="personnel-open" class="row">
-              <input name="id" type="number" value="1" />
-              <button type="submit">Open file</button>
-              <button type="button" id="personnel-export">Export CSV</button>
-            </form>
-            <pre id="personnel-out" class="out"></pre>
+            <div class="panel-head"><h2>Retrieve</h2></div>
+            <div class="panel-body">
+              <p class="hint">Download a stored evidence file by name.</p>
+              <form id="download-form" class="form">
+                <label class="field"><span>Filename</span><input name="file" value="chain-of-custody.txt" /></label>
+                <button type="submit" class="btn btn-primary btn-block">Retrieve file</button>
+              </form>
+            </div>
+            <div class="console" data-state="idle">
+              <div class="console-head"><span>GET /api/evidence/download</span><span class="status-chip">no request</span></div>
+              <pre id="download-out">—</pre>
+            </div>
           </div>
         </div>
-        <div class="two">
-          <div class="panel">
-            <h2>Add record · HR</h2>
-            <form id="personnel-create" class="stack">
-              <label>Email <input name="email" value="new.hire@fednet.gov" /></label>
-              <label>Name <input name="name" value="A. Newhire" /></label>
-              <label>Unit <input name="unit_code" value="OPS-7" /></label>
-              <label>Grade <input name="grade" value="GS-9" /></label>
-              <button type="submit">Add record</button>
-            </form>
-            <pre id="personnel-create-out" class="out"></pre>
+      </section>
+
+      <!-- --------------------------------------------------------- CIA -->
+      <section class="page hidden" data-page="cia">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Analysis / Compartmented workspace</p>
+            <h1>Analyst workspace</h1>
+            <p class="sub">Compartmented reporting and the ARIA analysis assistant. Access is limited by clearance.</p>
           </div>
+        </div>
+
+        <div class="two-col">
           <div class="panel">
-            <h2>Update record · HR</h2>
-            <form id="personnel-edit" class="stack">
-              <label>Id <input name="id" type="number" value="5" /></label>
-              <label>Grade <input name="grade" value="GS-10" /></label>
-              <label>Clearance <input name="clearance" value="CONFIDENTIAL" /></label>
-              <div class="row">
-                <button type="submit">Save record</button>
-                <button type="button" id="personnel-delete">Delete record</button>
+            <div class="panel-head">
+              <h2>Compartmented reports</h2>
+              <span class="panel-meta">TS/SCI required</span>
+            </div>
+            <div class="panel-body">
+              <button class="btn btn-primary" id="reports-btn">Load TS/SCI reports</button>
+            </div>
+            <table class="table">
+              <thead><tr><th style="width:150px">Codename</th><th>Summary</th><th style="width:120px">Class</th></tr></thead>
+              <tbody id="report-rows"></tbody>
+            </table>
+            <div class="console" data-state="idle">
+              <div class="console-head"><span>GET /api/cia/reports</span><span class="status-chip">no request</span></div>
+              <pre id="reports-out">—</pre>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>ARIA · analysis assistant</h2>
+              <span class="panel-meta">aria-local-1</span>
+            </div>
+            <div class="panel-body">
+              <div class="chat" id="aria-thread">
+                <div class="chat-msg chat-bot">
+                  <span class="chat-who">ARIA</span>
+                  <p>Ask me about the material in a case file. I read the case notes and documents on the server.</p>
+                </div>
               </div>
-            </form>
-            <pre id="personnel-edit-out" class="out"></pre>
+              <form id="aria-form" class="form">
+                <label class="field"><span>Case id</span><input name="caseId" type="number" value="1" /></label>
+                <label class="field"><span>Question</span><textarea name="question" rows="2">summarise the case material</textarea></label>
+                <button type="submit" class="btn btn-primary btn-block">Send to ARIA</button>
+              </form>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="tab hidden" id="tab-units">
-        <div class="two">
-          <div class="panel">
-            <h2>Compartments</h2>
-            <button id="units-load">Load units</button>
-            <ul id="unit-list" class="list"></ul>
+      <!-- ------------------------------------------------------ budget -->
+      <section class="page hidden" data-page="budget">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Operations desk / Unit budgets</p>
+            <h1>Unit budget ledger</h1>
+            <p class="sub">Fiscal year commitments and obligations by operating unit.</p>
           </div>
-          <div class="panel">
-            <h2>Unit file</h2>
-            <form id="unit-open" class="row">
-              <input name="id" type="number" value="1" />
-              <button type="submit">Open unit</button>
-            </form>
-            <pre id="unit-out" class="out"></pre>
-            <h3>Roster editor</h3>
-            <form id="unit-roster" class="row">
-              <input name="id" type="number" value="1" />
-              <input name="add" placeholder="email to add" value="agent@fednet.gov" />
-              <button type="submit">Add to roster</button>
-            </form>
-            <pre id="unit-roster-out" class="out"></pre>
+          <div class="actions">
+            <button class="btn" id="budget-refresh">Refresh ledger</button>
           </div>
         </div>
+
         <div class="panel">
-          <h2>Register a unit · director</h2>
-          <form id="unit-create" class="stack">
-            <label>Code <input name="code" value="OPS-9" /></label>
-            <label>Name <input name="name" value="Field Office 9 · Operations" /></label>
-            <label>Charter <textarea name="charter" rows="2">domestic field operations</textarea></label>
-            <button type="submit">Create unit</button>
-          </form>
-          <pre id="unit-create-out" class="out"></pre>
-        </div>
-      </div>
-
-      <div class="tab hidden" id="tab-admin">
-        <div class="two">
-          <div class="panel">
-            <h2>Director panel</h2>
-            <button id="panel-btn">Open panel</button>
-            <pre id="panel-out" class="out"></pre>
+          <div class="panel-head">
+            <h2>Ledger</h2>
+            <span class="panel-meta" id="budget-meta">—</span>
           </div>
-          <div class="panel">
-            <h2>Service audit trail</h2>
-            <button id="audit-btn">Load audit log</button>
-            <pre id="audit-out" class="out"></pre>
+          <div class="panel-body">
+            <form id="budget-load" class="form form-inline">
+              <label class="field field-grow">
+                <span>Unit</span>
+                <input name="unit" placeholder="leave blank for your own unit" />
+              </label>
+              <button type="submit" class="btn">Load ledger</button>
+            </form>
+          </div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:120px">Unit</th>
+                <th style="width:70px">FY</th>
+                <th>Line item</th>
+                <th>Justification</th>
+                <th style="width:120px" class="num">Amount</th>
+                <th style="width:110px">Status</th>
+                <th style="width:60px" class="num">ID</th>
+              </tr>
+            </thead>
+            <tbody id="budget-rows"></tbody>
+          </table>
+          <div class="panel-foot">
+            <span class="muted" id="budget-count">No lines loaded</span>
+            <strong id="budget-total"></strong>
+          </div>
+          <div class="console" data-state="idle">
+            <div class="console-head"><span>GET /api/budget/lines</span><span class="status-chip">no request</span></div>
+            <pre id="budget-console">—</pre>
           </div>
         </div>
-      </div>
 
-      <div class="tab hidden" id="tab-scoreboard">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>New commitment</h2></div>
+            <div class="panel-body">
+              <form id="budget-create" class="form">
+                <div class="field-row">
+                  <label class="field"><span>Unit</span><input name="unit_code" value="OPS-7" /></label>
+                  <label class="field"><span>Fiscal year</span><input name="fiscal_year" type="number" value="2027" /></label>
+                </div>
+                <label class="field"><span>Line item</span><input name="line_item" value="Field equipment" /></label>
+                <div class="field-row">
+                  <label class="field"><span>Amount (USD)</span><input name="amount" type="number" value="10000" /></label>
+                  <label class="field"><span>Status</span>
+                    <select name="status"><option>PENDING</option><option>APPROVED</option><option>HELD</option></select>
+                  </label>
+                </div>
+                <label class="field"><span>Justification</span><textarea name="justification" rows="2">field kit for the task force</textarea></label>
+                <button type="submit" class="btn btn-primary btn-block">Add commitment</button>
+              </form>
+            </div>
+            <div class="console" data-state="idle">
+              <div class="console-head"><span>POST /api/budget/lines</span><span class="status-chip">no request</span></div>
+              <pre id="budget-create-out">—</pre>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Amend commitment</h2></div>
+            <div class="panel-body">
+              <form id="budget-edit" class="form">
+                <div class="field-row">
+                  <label class="field"><span>Line id</span><input name="id" type="number" value="3" /></label>
+                  <label class="field"><span>Amount (USD)</span><input name="amount" type="number" value="90000" /></label>
+                </div>
+                <label class="field"><span>Status</span>
+                  <select name="status"><option>PENDING</option><option>APPROVED</option><option>HELD</option></select>
+                </label>
+                <div class="field-row">
+                  <button type="submit" class="btn btn-primary">Save amendment</button>
+                  <button type="button" class="btn btn-danger" id="budget-delete">Delete line</button>
+                </div>
+              </form>
+            </div>
+            <div class="console" data-state="idle">
+              <div class="console-head"><span>PATCH /api/budget/lines/:id</span><span class="status-chip">no request</span></div>
+              <pre id="budget-edit-out">—</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------------------------------------------------- missions -->
+      <section class="page hidden" data-page="missions">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Operations desk / Mission plans</p>
+            <h1>Mission plans</h1>
+            <p class="sub">Plans you own. A plan is released to operations once a director approves it.</p>
+          </div>
+          <div class="actions">
+            <button class="btn" id="missions-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>Plans</h2><span class="panel-meta" id="missions-meta"></span></div>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="width:160px">Plan code</th>
+                  <th>Title</th>
+                  <th style="width:120px">Class</th>
+                  <th style="width:110px">Status</th>
+                </tr>
+              </thead>
+              <tbody id="mission-rows"></tbody>
+            </table>
+            <div class="empty" id="missions-empty">Loading plans…</div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Draft a plan</h2></div>
+            <div class="panel-body">
+              <form id="mission-create" class="form">
+                <div class="field-row">
+                  <label class="field"><span>Plan code</span><input name="code" value="FBI-2026-0099" /></label>
+                  <label class="field"><span>Classification</span>
+                    <select name="classification">
+                      <option>CONFIDENTIAL</option><option>SECRET</option><option>TOP SECRET</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="field"><span>Title</span><input name="title" value="New collection plan" /></label>
+                <label class="field"><span>Objective</span><textarea name="objective" rows="2">cover legend and read-in schedule</textarea></label>
+                <button type="submit" class="btn btn-primary btn-block">Create draft</button>
+              </form>
+            </div>
+            <div class="console" data-state="idle">
+              <div class="console-head"><span>POST /api/missions</span><span class="status-chip">no request</span></div>
+              <pre id="mission-create-out">—</pre>
+            </div>
+          </div>
+        </div>
+
         <div class="panel">
-          <h2>Challenge scoreboard</h2>
-          <p class="muted" id="score-summary"></p>
-          <ul id="score-list" class="list"></ul>
+          <div class="panel-head">
+            <h2>Plan record</h2>
+            <span class="panel-meta" id="mission-meta">Select a plan</span>
+          </div>
+          <div class="panel-body" id="mission-body">
+            <p class="muted">No plan selected.</p>
+          </div>
         </div>
-      </div>
-    </section>
-  </main>
+      </section>
 
-  <script src="/app.js"></script>
+      <!-- --------------------------------------------------- personnel -->
+      <section class="page hidden" data-page="personnel">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Operations desk / Personnel</p>
+            <h1>Personnel roster</h1>
+            <p class="sub">Bureau personnel and their unit, grade and clearance. Sensitive fields are restricted to HR.</p>
+          </div>
+          <div class="actions">
+            <button class="btn" id="personnel-refresh">Refresh roster</button>
+            <button class="btn" id="personnel-export">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Roster</h2><span class="panel-meta" id="personnel-meta"></span></div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th style="width:220px">Email</th>
+                <th style="width:100px">Unit</th>
+                <th style="width:90px">Grade</th>
+                <th style="width:130px">Clearance</th>
+                <th style="width:110px">Record</th>
+              </tr>
+            </thead>
+            <tbody id="personnel-rows"></tbody>
+          </table>
+          <div class="empty" id="personnel-empty">Loading roster…</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Personnel file</h2><span class="panel-meta" id="personnel-file-meta">Select a person</span></div>
+          <div class="panel-body" id="personnel-file">
+            <p class="muted">No record selected.</p>
+          </div>
+          <div class="console" data-state="idle">
+            <div class="console-head"><span>GET /api/personnel/:id</span><span class="status-chip">no request</span></div>
+            <pre id="personnel-out">—</pre>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>Add record</h2><span class="panel-meta">HR and directorate</span></div>
+            <div class="panel-body">
+              <form id="personnel-create" class="form">
+                <div class="field-row">
+                  <label class="field"><span>Email</span><input name="email" value="new.hire@fednet.gov" /></label>
+                  <label class="field"><span>Unit</span><input name="unit_code" value="OPS-7" /></label>
+                </div>
+                <label class="field"><span>Name</span><input name="name" value="A. Newhire" /></label>
+                <div class="field-row">
+                  <label class="field"><span>Grade</span><input name="grade" value="GS-9" /></label>
+                  <label class="field"><span>Clearance</span><input name="clearance" value="CONFIDENTIAL" /></label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Add record</button>
+              </form>
+            </div>
+            <div class="console" data-state="idle">
+              <div class="console-head"><span>POST /api/personnel</span><span class="status-chip">no request</span></div>
+              <pre id="personnel-create-out">—</pre>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Update record</h2><span class="panel-meta">HR and directorate</span></div>
+            <div class="panel-body">
+              <form id="personnel-edit" class="form">
+                <div class="field-row">
+                  <label class="field"><span>Record id</span><input name="id" type="number" value="5" /></label>
+                  <label class="field"><span>Grade</span><input name="grade" value="GS-10" /></label>
+                </div>
+                <label class="field"><span>Clearance</span><input name="clearance" value="CONFIDENTIAL" /></label>
+                <div class="field-row">
+                  <button type="submit" class="btn btn-primary">Save record</button>
+                  <button type="button" class="btn btn-danger" id="personnel-delete">Delete record</button>
+                </div>
+              </form>
+            </div>
+            <div class="console" data-state="idle">
+              <div class="console-head"><span>PATCH /api/personnel/:id</span><span class="status-chip">no request</span></div>
+              <pre id="personnel-edit-out">—</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------- units -->
+      <section class="page hidden" data-page="units">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Operations desk / Compartmented units</p>
+            <h1>Compartmented units</h1>
+            <p class="sub">Units, their published charter and the read-in roster. The sealed annex is limited to read-in personnel.</p>
+          </div>
+          <div class="actions">
+            <button class="btn" id="units-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Unit register</h2><span class="panel-meta" id="units-meta"></span></div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:140px">Unit code</th>
+                <th>Name</th>
+                <th>Charter</th>
+                <th style="width:110px" class="num">Read-in</th>
+                <th style="width:100px">Annex</th>
+              </tr>
+            </thead>
+            <tbody id="unit-rows"></tbody>
+          </table>
+          <div class="empty" id="units-empty">Loading units…</div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>Unit record</h2><span class="panel-meta" id="unit-meta">Select a unit</span></div>
+            <div class="panel-body" id="unit-body"><p class="muted">No unit selected.</p></div>
+            <div class="console" data-state="idle">
+              <div class="console-head"><span>GET /api/units/:id</span><span class="status-chip">no request</span></div>
+              <pre id="unit-out">—</pre>
+            </div>
+          </div>
+
+          <div>
+            <div class="panel">
+              <div class="panel-head"><h2>Roster editor</h2><span class="panel-meta">Unit clerk</span></div>
+              <div class="panel-body">
+                <p class="hint">Add a person to a unit's read-in roster.</p>
+                <form id="unit-roster" class="form">
+                  <div class="field-row">
+                    <label class="field"><span>Unit id</span><input name="id" type="number" value="1" /></label>
+                    <label class="field field-grow"><span>Email to add</span><input name="add" value="agent@fednet.gov" /></label>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-block">Add to roster</button>
+                </form>
+              </div>
+              <div class="console" data-state="idle">
+                <div class="console-head"><span>PATCH /api/units/:id/members</span><span class="status-chip">no request</span></div>
+                <pre id="unit-roster-out">—</pre>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head"><h2>Register unit</h2><span class="panel-meta">Directorate</span></div>
+              <div class="panel-body">
+                <form id="unit-create" class="form">
+                  <div class="field-row">
+                    <label class="field"><span>Unit code</span><input name="code" value="OPS-9" /></label>
+                    <label class="field"><span>Name</span><input name="name" value="Field Office 9 · Operations" /></label>
+                  </div>
+                  <label class="field"><span>Charter</span><textarea name="charter" rows="2">domestic field operations</textarea></label>
+                  <button type="submit" class="btn btn-primary btn-block">Create unit</button>
+                </form>
+              </div>
+              <div class="console" data-state="idle">
+                <div class="console-head"><span>POST /api/units</span><span class="status-chip">no request</span></div>
+                <pre id="unit-create-out">—</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------- admin -->
+      <section class="page hidden" data-page="admin">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Administration / Director panel</p>
+            <h1>Director panel</h1>
+            <p class="sub">Restricted administrative functions and the service audit trail.</p>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>Panel data</h2></div>
+            <div class="panel-body">
+              <p class="hint">Director-only configuration values and service seals.</p>
+              <button class="btn btn-primary" id="panel-btn">Open director panel</button>
+            </div>
+            <div class="console" data-state="idle">
+              <div class="console-head"><span>GET /api/admin/panel</span><span class="status-chip">no request</span></div>
+              <pre id="panel-out">—</pre>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Service audit trail</h2><span class="panel-meta">fednet-ingest</span></div>
+            <div class="panel-body">
+              <p class="hint">Read directly from the ingest service, not the gateway.</p>
+              <button class="btn btn-primary" id="audit-btn">Load audit log</button>
+            </div>
+            <table class="table">
+              <thead><tr><th style="width:160px">Time</th><th style="width:200px">Actor</th><th style="width:160px">Action</th><th>Detail</th></tr></thead>
+              <tbody id="audit-rows"></tbody>
+            </table>
+            <div class="console" data-state="idle">
+              <div class="console-head"><span>GET /api/internal/audit-log</span><span class="status-chip">no request</span></div>
+              <pre id="audit-out">—</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- -------------------------------------------------- scoreboard -->
+      <section class="page hidden" data-page="scoreboard">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Administration / Training</p>
+            <h1>Challenge scoreboard</h1>
+            <p class="sub">Every module in this lab carries a flaw. The scoreboard records the ones you have reached.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Progress</h2><span class="panel-meta" id="score-meta">—</span></div>
+          <div class="panel-body">
+            <div class="progress"><span id="score-bar" style="width:0%"></span></div>
+          </div>
+          <table class="table">
+            <thead><tr><th style="width:40px"></th><th>Challenge</th><th style="width:220px">Module</th><th style="width:220px">Category</th><th style="width:110px">Difficulty</th></tr></thead>
+            <tbody id="score-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="gov-footer">
+    <span>FEDNET 1.1.0 · fednet-core</span>
+    <span id="foot-user">—</span>
+    <span>UNCLASSIFIED // FOUO</span>
+  </footer>
+</div>
+
+<script src="/app.js"></script>
 </body>
 </html>
