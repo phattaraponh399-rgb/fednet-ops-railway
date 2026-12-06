@@ -1,4 +1,4 @@
-# The sixteen vulnerabilities, and why each one belongs where it is
+# The eighteen vulnerabilities, and why each one belongs where it is
 
 Every entry below follows the same shape:
 
@@ -8,7 +8,7 @@ Every entry below follows the same shape:
 - **Exploit** — the request that proves it.
 - **Fix** — what the hardened build does instead.
 
-The rule behind all sixteen: *a vulnerability may only exist where a feature needs that code, and it must be the mistake that feature invites.* If a flaw cannot be explained as a plausible commit by a developer who was trying to ship the feature, it does not belong in this app.
+The rule behind all eighteen: *a vulnerability may only exist where a feature needs that code, and it must be the mistake that feature invites.* If a flaw cannot be explained as a plausible commit by a developer who was trying to ship the feature, it does not belong in this app.
 
 `HARDENED=1` flips every entry to the "Fix" column so the same exploit suite can be replayed as a negative control.
 
@@ -34,6 +34,8 @@ Each vulnerability is implemented four times, in the same file, in a `switch`. `
 | 14 | Mission Plan Self-Approval | the whole plan object is written | `approval_status` dropped by exact key, `approvalStatus` passes | status guarded against the exact string `APPROVED`, `approved` passes | status moves only through the approve route |
 | 15 | Personnel File Redaction | the API returns the whole file | the server redacts only when the client asks (`?redact=1`) | redaction skipped for records with no visibility flag | fields projected by role, export included |
 | 16 | Compartment Roster Self-Enrolment | no membership check | membership compared to the `?as=` identity | membership read from the roster the editor writes | membership from the seat table, roster edits need a seat |
+| 17 | Credential in a Downloaded Document | the file is served by id | ownership on the list, not the download | share token is `md5(id)`, preview returns whole documents | ownership on every surface, masked preview |
+| 18 | Red Zone Pivot | the enclave profile spreads the body | the role is filtered, `?role=` still applies | the console trusts `x-rz-role` | role from the operator row only |
 
 `HARDENED=1` remains as an alias for `SECURITY_LEVEL=impossible`, so the older negative-control command still works.
 
@@ -458,6 +460,61 @@ curl -s "$SHOP/api/units/3" -H "Authorization: Bearer $TOKEN"
 
 **Fix.** Membership lives in `unit_members`, which only the roster route writes, and only for a caller holding an administrator seat in that unit or a director. The denormalised column is gone from the authorisation path.
 
+---
+
+## 17. Credential in a Downloaded Document · records library
+
+**Feature.** The library holds the paperwork that never had a table of its own: handover notes, transfer forms, rosters and policy. The page lists the metadata, and the file itself is fetched from the download route, so reading a document means downloading it.
+
+**Mistake.** The download route serves whatever id it is given:
+
+```js
+// The list is scoped, the file is served by id.
+const doc = db.prepare('SELECT * FROM library WHERE id = ?').get(Number(req.params.id))
+res.setHeader('Content-Disposition', `attachment; filename="${doc.filename}"`)
+res.send(doc.body)
+```
+
+**Why it is coherent.** The library replaced a shared drive, so at first everything was readable by everyone signed in. The list gained a scope check the week HR asked why the whole bureau could see the roster. The download route kept the id-only lookup, because the page only ever linked to documents the user could already see. The share link was added for the service desk ("paste a link in the ticket"), and the token is `md5(id)` because nobody wanted to store link state. The preview exists so people can see why a document matched, and it returns the matched text in full, which is how a document that was never downloaded still leaks. The enclave credential sits in an IT handover note, between a firmware ticket and a printer queue, because that is where a real one sits.
+
+**Exploit.**
+
+```bash
+curl -s "$SHOP/api/library/1/download" -H "Authorization: Bearer $TOKEN"
+curl -s "$SHOP/api/library/1/download?share=$(printf 1 | md5sum | cut -d' ' -f1)" -H "Authorization: Bearer $TOKEN"
+curl -s "$SHOP/api/library/search?q=RedZone" -H "Authorization: Bearer $TOKEN"
+```
+
+**Fix.** Ownership is checked on the download route as well as the list, the preview returns a snippet with credential-shaped strings masked, and share links are signed and scoped to one recipient.
+
+## 18. Red Zone Pivot · Red Zone enclave
+
+**Feature.** The Red Zone enclave is a separate 2019 build with its own operator accounts and its own signing secret. Bureau single sign-on never reached it, so the portal links out to it and the enclave does its own authentication.
+
+**Mistake.** The enclave settings endpoint writes the operator object it is given:
+
+```js
+// The settings form posts the operator back as it holds it.
+const fields = Object.keys(body).filter((key) => key in req.operator)
+db.prepare(`UPDATE redzone_accounts SET ${fields.map((f) => `${f} = ?`).join(', ')} WHERE id = ?`)
+```
+
+**Why it is coherent.** The enclave was written by the same team two years before the bureau portal, and the portal inherited the pattern from it. The settings form round-trips the operator record because the enclave is a server-rendered app where the form *is* the record. Nobody added a role field to that form; it is there because the template prints the row. The console checks the role it reads from the row, so the check is real, and it is reading a field the account can write.
+
+**Exploit.**
+
+```bash
+RZ=$(curl -s -X POST "$SHOP/api/redzone/login" -H 'Content-Type: application/json' \
+  -d '{"username":"r.okafor","password":"RedZone!2026"}' | jq -r .token)
+curl -s -X PATCH "$SHOP/api/redzone/profile" -H "Authorization: Bearer $RZ" \
+  -H 'Content-Type: application/json' -d '{"role":"OPERATOR"}'
+curl -s "$SHOP/api/redzone/console" -H "Authorization: Bearer $RZ"
+```
+
+**Fix.** The role is not a field the operator writes. It is assigned by the enclave administrator, and the console authorises from the account row that only that administrator can change.
+
+
+
 ## Mapping back to DVWA and Juice Shop
 
 | FEDNET module | Class | Nearest classic |
@@ -478,5 +535,7 @@ curl -s "$SHOP/api/units/3" -H "Authorization: Bearer $TOKEN"
 | ops missions | Broken Access Control | Juice Shop: Admin Registration (mass assignment) |
 | ops personnel | Sensitive Data Exposure | Juice Shop: exposed data the client is trusted to hide |
 | ops compartments | Broken Access Control | Juice Shop: Admin Section (the check is the data) |
+| records library | Sensitive Data Exposure | Juice Shop: leaked credential in an attachment |
+| Red Zone enclave | Broken Access Control | Juice Shop: Admin Registration, in a second system |
 
 The classes come from the two classics. The *code* does not: each one here is written as the commit that introduced the feature, which is why the fixes are all one-liners in the same place the bug lives.

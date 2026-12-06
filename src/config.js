@@ -34,6 +34,14 @@ export const RESET_PEPPER = 'fednet-reset-pepper-2026'
 /** Sits in the ARIA system prompt and must never reach a user. */
 export const ARIA_KEY = flag('aria-injection')
 
+/**
+ * The Red Zone enclave is a separate 2019 build with its own operator table and
+ * its own signing secret. It is reachable from the portal but not part of it.
+ */
+export const REDZONE_SECRET = 'redzone-legacy-2019'
+export const REDZONE_SEED_USER = 'r.okafor'
+export const REDZONE_SEED_PASSWORD = 'RedZone!2026'
+
 export const AGENCY = {
   fbi: { name: 'Federal Bureau of Investigation', short: 'FBI', console: 'Field Case Console' },
   cia: { name: 'Central Intelligence Agency', short: 'CIA', console: 'Analyst Workspace' }

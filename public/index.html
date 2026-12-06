@@ -5,34 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>FEDNET · Federal Case Portal</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<meta name="theme-color" content="#12263f" />
+<meta name="theme-color" content="#16324f" />
 <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
 
 <!-- ------------------------------------------------------------- login -->
 <div id="login-view" class="login-view">
-  <header class="gov-header">
-    <div class="brand">
-      <span class="seal">FEDNET</span>
-      <div class="brand-text">
-        <strong>Federal Case Portal</strong>
-        <span>U.S. Department of Justice · Federal Bureau of Investigation</span>
-      </div>
-    </div>
-    <div class="header-right">
-      <span class="env-chip">LAB ENVIRONMENT</span>
-    </div>
-  </header>
-  <div class="class-strip">UNCLASSIFIED // FOR OFFICIAL USE ONLY // TRAINING SYSTEM // ALL PERSONS AND CASES ARE FICTIONAL</div>
-
   <div class="login-main">
     <div class="login-card">
-      <div class="login-head">
-        <span class="seal seal-lg">FEDNET</span>
-        <h1>Sign in</h1>
-        <p class="muted">Single sign-on is not available for this deployment. Use your bureau credentials.</p>
+      <div class="login-brand">
+        <span class="brand-mark">F</span>
+        <div class="brand-text">
+          <strong>FEDNET</strong>
+          <span>Federal Case Portal · U.S. Department of Justice</span>
+        </div>
       </div>
+
+      <h1>Sign in</h1>
+      <p class="lead">Single sign-on is not available for this deployment. Use your bureau credentials.</p>
 
       <div class="warning">
         <strong>Authorized use only.</strong>
@@ -69,113 +60,250 @@
   </div>
 
   <footer class="gov-footer">
-    <span>FEDNET 1.1.0 · build lab</span>
+    <span>FEDNET 1.2.0 · build lab</span>
     <span>System status: <b class="ok">operational</b></span>
-    <span>UNCLASSIFIED</span>
+    <span>UNCLASSIFIED // FOUO</span>
   </footer>
 </div>
 
 <!-- --------------------------------------------------------------- app -->
-<div id="app-view" class="hidden">
-  <header class="gov-header">
-    <div class="brand">
-      <span class="seal">FEDNET</span>
+<div id="app-view" class="app hidden">
+
+  <aside class="sidebar">
+    <div class="brand-block">
+      <span class="brand-mark">F</span>
       <div class="brand-text">
-        <strong>Federal Case Portal</strong>
-        <span>U.S. Department of Justice · Federal Bureau of Investigation</span>
+        <strong>FEDNET</strong>
+        <span>Federal Case Portal</span>
       </div>
     </div>
-    <div class="header-right">
-      <span class="env-chip">LAB</span>
-      <label class="level">
-        <span>Security level</span>
-        <select id="level"></select>
-      </label>
-      <div class="user-chip">
-        <span class="avatar" id="user-initials">··</span>
-        <div class="user-text">
-          <strong id="user-name">not signed in</strong>
-          <span id="user-meta">—</span>
+
+    <nav>
+      <p class="nav-group">Overview</p>
+      <button class="nav-item active" data-page="overview">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        Dashboard
+      </button>
+
+      <p class="nav-group">Field operations</p>
+      <button class="nav-item" data-page="cases">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h3l1.5 2h5A1.5 1.5 0 0 1 14.5 7.5v5A1.5 1.5 0 0 1 13 14H3.5A1.5 1.5 0 0 1 2 12.5z"/></svg>
+        Cases <span class="nav-count" id="count-cases"></span>
+      </button>
+      <button class="nav-item" data-page="evidence">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 4.5 5.5 10a2.1 2.1 0 0 0 3 3L14 7.5a3.5 3.5 0 0 0-5-5L3.5 8"/></svg>
+        Evidence
+      </button>
+
+      <p class="nav-group">Analysis</p>
+      <button class="nav-item" data-page="cia">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l5 2v4c0 3-2.2 5.2-5 6-2.8-.8-5-3-5-6V4z"/></svg>
+        Compartmented reports
+      </button>
+
+      <p class="nav-group">Records</p>
+      <button class="nav-item" data-page="library">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"/><path d="M9 2v3h3"/><path d="M6 9h4M6 11.5h4"/></svg>
+        Document library <span class="nav-count" id="count-docs"></span>
+      </button>
+
+      <p class="nav-group">Operations desk</p>
+      <button class="nav-item" data-page="budget">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4.5" width="12" height="8" rx="1.5"/><path d="M10.5 8.5h2"/></svg>
+        Unit budgets
+      </button>
+      <button class="nav-item" data-page="missions">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4l4-1.5 4 1.5 4-1.5v9L10 13l-4-1.5L2 13z"/><path d="M6 2.5v9M10 4v9"/></svg>
+        Mission plans
+      </button>
+      <button class="nav-item" data-page="personnel">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><path d="M2.5 13c0-2 1.6-3.2 3.5-3.2S9.5 11 9.5 13"/><path d="M10.5 5.2a2 2 0 0 1 0 3.6M11.5 13c0-1.4-.5-2.4-1.3-3"/></svg>
+        Personnel roster
+      </button>
+      <button class="nav-item" data-page="units">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.8 7V5.2a2.2 2.2 0 0 1 4.4 0V7"/></svg>
+        Compartmented units
+      </button>
+
+      <p class="nav-group">Enclave</p>
+      <button class="nav-item" data-page="redzone">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2"/><path d="M8 2v2M8 12v2M2 8h2M12 8h2"/></svg>
+        Red Zone
+      </button>
+
+      <p class="nav-group">Administration</p>
+      <button class="nav-item" data-page="admin">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1"/></svg>
+        Director panel
+      </button>
+      <button class="nav-item" data-page="scoreboard">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3h6v3a3 3 0 0 1-6 0z"/><path d="M5 4H3.5v1A2.5 2.5 0 0 0 5 7.4M11 4h1.5v1A2.5 2.5 0 0 1 11 7.4M8 9v3M5.5 13.5h5"/></svg>
+        Challenge scoreboard
+      </button>
+    </nav>
+
+    <div class="side-foot">
+      <div class="side-user">
+        <span class="avatar" id="side-initials">··</span>
+        <div>
+          <strong id="side-name">—</strong>
+          <span id="side-meta">—</span>
         </div>
-        <button type="button" class="btn btn-quiet" id="signout">Sign out</button>
       </div>
+      <button class="btn btn-sm btn-block" id="signout-side">Sign out</button>
     </div>
-  </header>
-  <div class="class-strip">UNCLASSIFIED // FOR OFFICIAL USE ONLY // TRAINING SYSTEM // ALL PERSONS AND CASES ARE FICTIONAL</div>
+  </aside>
 
-  <div class="shell">
-    <aside class="sidebar">
-      <nav>
-        <p class="nav-group">Field operations</p>
-        <button class="nav-item active" data-page="cases">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h3l1.5 2h5A1.5 1.5 0 0 1 14.5 7.5v5A1.5 1.5 0 0 1 13 14H3.5A1.5 1.5 0 0 1 2 12.5z"/></svg>
-          Cases <span class="nav-count" id="count-cases"></span>
-        </button>
-        <button class="nav-item" data-page="evidence">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 4.5 5.5 10a2.1 2.1 0 0 0 3 3L14 7.5a3.5 3.5 0 0 0-5-5L3.5 8"/></svg>
-          Evidence
-        </button>
+  <div class="main">
+    <header class="topbar">
+      <label class="search">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2 14 14"/></svg>
+        <input id="global-search" placeholder="Search cases, documents, personnel…" />
+      </label>
 
-        <p class="nav-group">Analysis</p>
-        <button class="nav-item" data-page="cia">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l5 2v4c0 3-2.2 5.2-5 6-2.8-.8-5-3-5-6V4z"/></svg>
-          Compartmented reports
-        </button>
-
-        <p class="nav-group">Operations desk</p>
-        <button class="nav-item" data-page="budget">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4.5" width="12" height="8" rx="1.5"/><path d="M10.5 8.5h2"/></svg>
-          Unit budgets
-        </button>
-        <button class="nav-item" data-page="missions">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4l4-1.5 4 1.5 4-1.5v9L10 13l-4-1.5L2 13z"/><path d="M6 2.5v9M10 4v9"/></svg>
-          Mission plans
-        </button>
-        <button class="nav-item" data-page="personnel">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><path d="M2.5 13c0-2 1.6-3.2 3.5-3.2S9.5 11 9.5 13"/><path d="M10.5 5.2a2 2 0 0 1 0 3.6M11.5 13c0-1.4-.5-2.4-1.3-3"/></svg>
-          Personnel roster
-        </button>
-        <button class="nav-item" data-page="units">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.8 7V5.2a2.2 2.2 0 0 1 4.4 0V7"/></svg>
-          Compartmented units
-        </button>
-
-        <p class="nav-group">Administration</p>
-        <button class="nav-item" data-page="admin">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1"/></svg>
-          Director panel
-        </button>
-        <button class="nav-item" data-page="scoreboard">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3h6v3a3 3 0 0 1-6 0z"/><path d="M5 4H3.5v1A2.5 2.5 0 0 0 5 7.4M11 4h1.5v1A2.5 2.5 0 0 1 11 7.4M8 9v3M5.5 13.5h5"/></svg>
-          Challenge scoreboard
-        </button>
-      </nav>
-      <div class="side-foot">
-        <span>Case management</span>
-        <span class="mono">fednet-core · 1.1.0</span>
+      <div class="top-actions">
+        <label class="level">
+          <span>Security level</span>
+          <select id="level"></select>
+        </label>
+        <div class="profile">
+          <span class="avatar" id="user-initials">··</span>
+          <div class="profile-text">
+            <strong id="user-name">not signed in</strong>
+            <span id="user-meta">—</span>
+          </div>
+          <button class="btn btn-sm" id="signout">Sign out</button>
+        </div>
       </div>
-    </aside>
+    </header>
+
+    <div class="class-strip">UNCLASSIFIED // FOR OFFICIAL USE ONLY // TRAINING SYSTEM // ALL PERSONS AND CASES ARE FICTIONAL</div>
 
     <main class="content">
 
-      <!-- ------------------------------------------------------- cases -->
-      <section class="page" data-page="cases">
+      <!-- ------------------------------------------------------ overview -->
+      <section class="page" data-page="overview">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Overview</p>
+            <h1>Operations dashboard</h1>
+            <p class="sub">Case load, records and commitments across the field offices you are cleared for.</p>
+          </div>
+          <div class="actions">
+            <button class="btn" id="overview-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">Active cases</span>
+              <span class="kpi-icon"><svg viewBox="0 0 16 16"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h3l1.5 2h5A1.5 1.5 0 0 1 14.5 7.5v5A1.5 1.5 0 0 1 13 14H3.5A1.5 1.5 0 0 1 2 12.5z"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-cases">—</div>
+            <div class="kpi-sub"><b>2</b> opened this month</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">Documents on file</span>
+              <span class="kpi-icon"><svg viewBox="0 0 16 16"><path d="M4 2h5l3 3v9H4z"/><path d="M9 2v3h3"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-docs">—</div>
+            <div class="kpi-sub">records library, all categories</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">Budget committed</span>
+              <span class="kpi-icon"><svg viewBox="0 0 16 16"><rect x="2" y="4.5" width="12" height="8" rx="1.5"/><path d="M10.5 8.5h2"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-budget">—</div>
+            <div class="kpi-sub">FY2027, your unit</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">Personnel</span>
+              <span class="kpi-icon"><svg viewBox="0 0 16 16"><circle cx="6" cy="6" r="2.2"/><path d="M2.5 13c0-2 1.6-3.2 3.5-3.2S9.5 11 9.5 13"/><path d="M10.5 5.2a2 2 0 0 1 0 3.6"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-people">—</div>
+            <div class="kpi-sub">on the bureau roster</div>
+          </div>
+        </div>
+
+        <div class="grid-2 section-gap">
+          <div class="card">
+            <div class="card-head">
+              <h2>Case activity</h2>
+              <span class="card-meta">openings and closures, last 6 months</span>
+            </div>
+            <div class="card-body">
+              <div id="chart-activity"></div>
+              <div class="chart-legend">
+                <span><i class="dot" style="background:#1f4a72"></i> Opened</span>
+                <span><i class="dot" style="background:#c3d3e3"></i> Closed</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Clearance mix</h2>
+              <span class="card-meta">personnel on file</span>
+            </div>
+            <div class="card-body">
+              <div class="donut-wrap">
+                <div id="chart-clearance"></div>
+                <div class="donut-list" id="clearance-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h2>Recent documents</h2>
+              <span class="card-meta">records library</span>
+            </div>
+            <table class="table">
+              <thead><tr><th>Document</th><th style="width:120px">Category</th><th style="width:110px">Class</th></tr></thead>
+              <tbody id="dash-docs-rows"></tbody>
+            </table>
+            <div class="card-foot">
+              <span class="muted">Files are released through the library</span>
+              <button class="btn btn-sm" data-goto="library">Open library</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Mission plans</h2>
+              <span class="card-meta">awaiting approval</span>
+            </div>
+            <table class="table">
+              <thead><tr><th>Plan</th><th>Title</th><th style="width:110px">Status</th></tr></thead>
+              <tbody id="dash-plan-rows"></tbody>
+            </table>
+            <div class="card-foot">
+              <span class="muted">Approval is a directorate action</span>
+              <button class="btn btn-sm" data-goto="missions">Open plans</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- --------------------------------------------------------- cases -->
+      <section class="page hidden" data-page="cases">
         <div class="page-head">
           <div>
             <p class="crumb">FEDNET / Field operations / Cases</p>
             <h1>Assigned cases</h1>
             <p class="sub">Cases assigned to you by the field office. Open a case to review documents and add notes.</p>
           </div>
-          <div class="actions">
-            <button class="btn" id="cases-refresh">Refresh</button>
-          </div>
+          <div class="actions"><button class="btn" id="cases-refresh">Refresh</button></div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Case list</h2>
-            <span class="panel-meta" id="cases-meta"></span>
-          </div>
+        <div class="card">
+          <div class="card-head"><h2>Case list</h2><span class="card-meta" id="cases-meta"></span></div>
           <table class="table">
             <thead>
               <tr>
@@ -191,17 +319,14 @@
           <div class="empty" id="cases-empty">Loading case list…</div>
         </div>
 
-        <div class="panel" id="case-detail">
-          <div class="panel-head"><h2>Case detail</h2><span class="panel-meta">Select a case from the list</span></div>
-          <div class="panel-body"><p class="muted">No case selected.</p></div>
+        <div class="card" id="case-detail">
+          <div class="card-head"><h2>Case detail</h2><span class="card-meta">Select a case from the list</span></div>
+          <div class="card-body"><p class="muted">No case selected.</p></div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Archive search</h2>
-            <span class="panel-meta">Searches the case archive, including closed files</span>
-          </div>
-          <div class="panel-body">
+        <div class="card">
+          <div class="card-head"><h2>Archive search</h2><span class="card-meta">Searches the archive, including closed files</span></div>
+          <div class="card-body">
             <form id="search-form" class="form form-inline">
               <label class="field field-grow">
                 <span>Keyword</span>
@@ -218,26 +343,23 @@
               </label>
               <label class="field">
                 <span>Status</span>
-                <select name="status">
-                  <option>ACTIVE</option>
-                  <option>CLOSED</option>
-                </select>
+                <select name="status"><option>ACTIVE</option><option>CLOSED</option></select>
               </label>
               <button type="submit" class="btn btn-primary">Search archive</button>
             </form>
           </div>
-          <table class="table" id="search-table">
+          <table class="table">
             <thead><tr><th style="width:170px">Case number</th><th>Title</th><th style="width:130px">Classification</th></tr></thead>
             <tbody id="search-rows"></tbody>
           </table>
-          <div class="console" id="search-console" data-state="idle">
-            <div class="console-head"><span>GET /api/cases/search</span><span class="status-chip" id="search-status">no request</span></div>
+          <div class="console">
+            <div class="console-head"><span>GET /api/cases/search</span><span class="status-chip">no request</span></div>
             <pre id="search-out">Run a search to see the service response.</pre>
           </div>
         </div>
       </section>
 
-      <!-- ---------------------------------------------------- evidence -->
+      <!-- ------------------------------------------------------ evidence -->
       <section class="page hidden" data-page="evidence">
         <div class="page-head">
           <div>
@@ -248,9 +370,9 @@
         </div>
 
         <div class="grid-3">
-          <div class="panel">
-            <div class="panel-head"><h2>Import from URL</h2></div>
-            <div class="panel-body">
+          <div class="card">
+            <div class="card-head"><h2>Import from URL</h2></div>
+            <div class="card-body">
               <p class="hint">Pull a document from a partner system into the case file.</p>
               <form id="import-form" class="form">
                 <label class="field"><span>Case id</span><input name="caseId" type="number" value="1" /></label>
@@ -258,15 +380,15 @@
                 <button type="submit" class="btn btn-primary btn-block">Import evidence</button>
               </form>
             </div>
-            <div class="console" data-state="idle">
+            <div class="console">
               <div class="console-head"><span>POST /api/evidence/import</span><span class="status-chip">no request</span></div>
               <pre id="import-out">—</pre>
             </div>
           </div>
 
-          <div class="panel">
-            <div class="panel-head"><h2>Upload file</h2></div>
-            <div class="panel-body">
+          <div class="card">
+            <div class="card-head"><h2>Upload file</h2></div>
+            <div class="card-body">
               <p class="hint">Evidence is stored against the case and served from the evidence store.</p>
               <form id="upload-form" class="form">
                 <label class="field"><span>Filename</span><input name="filename" value="statement.txt" /></label>
@@ -274,22 +396,22 @@
                 <button type="submit" class="btn btn-primary btn-block">Upload evidence</button>
               </form>
             </div>
-            <div class="console" data-state="idle">
+            <div class="console">
               <div class="console-head"><span>POST /api/evidence/upload</span><span class="status-chip">no request</span></div>
               <pre id="upload-out">—</pre>
             </div>
           </div>
 
-          <div class="panel">
-            <div class="panel-head"><h2>Retrieve</h2></div>
-            <div class="panel-body">
+          <div class="card">
+            <div class="card-head"><h2>Retrieve</h2></div>
+            <div class="card-body">
               <p class="hint">Download a stored evidence file by name.</p>
               <form id="download-form" class="form">
                 <label class="field"><span>Filename</span><input name="file" value="chain-of-custody.txt" /></label>
                 <button type="submit" class="btn btn-primary btn-block">Retrieve file</button>
               </form>
             </div>
-            <div class="console" data-state="idle">
+            <div class="console">
               <div class="console-head"><span>GET /api/evidence/download</span><span class="status-chip">no request</span></div>
               <pre id="download-out">—</pre>
             </div>
@@ -297,7 +419,7 @@
         </div>
       </section>
 
-      <!-- --------------------------------------------------------- CIA -->
+      <!-- ----------------------------------------------------------- CIA -->
       <section class="page hidden" data-page="cia">
         <div class="page-head">
           <div>
@@ -307,31 +429,23 @@
           </div>
         </div>
 
-        <div class="two-col">
-          <div class="panel">
-            <div class="panel-head">
-              <h2>Compartmented reports</h2>
-              <span class="panel-meta">TS/SCI required</span>
-            </div>
-            <div class="panel-body">
-              <button class="btn btn-primary" id="reports-btn">Load TS/SCI reports</button>
-            </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>Compartmented reports</h2><span class="card-meta">TS/SCI required</span></div>
+            <div class="card-body"><button class="btn btn-primary" id="reports-btn">Load TS/SCI reports</button></div>
             <table class="table">
               <thead><tr><th style="width:150px">Codename</th><th>Summary</th><th style="width:120px">Class</th></tr></thead>
               <tbody id="report-rows"></tbody>
             </table>
-            <div class="console" data-state="idle">
+            <div class="console">
               <div class="console-head"><span>GET /api/cia/reports</span><span class="status-chip">no request</span></div>
               <pre id="reports-out">—</pre>
             </div>
           </div>
 
-          <div class="panel">
-            <div class="panel-head">
-              <h2>ARIA · analysis assistant</h2>
-              <span class="panel-meta">aria-local-1</span>
-            </div>
-            <div class="panel-body">
+          <div class="card">
+            <div class="card-head"><h2>ARIA · analysis assistant</h2><span class="card-meta">aria-local-1</span></div>
+            <div class="card-body">
               <div class="chat" id="aria-thread">
                 <div class="chat-msg chat-bot">
                   <span class="chat-who">ARIA</span>
@@ -348,7 +462,93 @@
         </div>
       </section>
 
-      <!-- ------------------------------------------------------ budget -->
+      <!-- ------------------------------------------------------- library -->
+      <section class="page hidden" data-page="library">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Records / Document library</p>
+            <h1>Document library</h1>
+            <p class="sub">Handover notes, transfer forms, rosters and policy. Open a file by downloading it.</p>
+          </div>
+          <div class="actions"><button class="btn" id="library-refresh">Refresh</button></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Library</h2><span class="card-meta" id="library-meta"></span></div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Document</th>
+                <th style="width:130px">Category</th>
+                <th style="width:120px">Class</th>
+                <th style="width:180px">Custodian</th>
+                <th style="width:90px" class="num">Size</th>
+                <th style="width:120px"></th>
+              </tr>
+            </thead>
+            <tbody id="library-rows"></tbody>
+          </table>
+          <div class="empty" id="library-empty">Loading documents…</div>
+          <div class="console">
+            <div class="console-head"><span>GET /api/library</span><span class="status-chip">no request</span></div>
+            <pre id="library-out">—</pre>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>Search the library</h2><span class="card-meta">returns a preview of the matching text</span></div>
+            <div class="card-body">
+              <form id="library-search-form" class="form form-inline">
+                <label class="field field-grow"><span>Keyword</span><input name="q" value="Red Zone" placeholder="text contains…" /></label>
+                <button type="submit" class="btn btn-primary">Search</button>
+              </form>
+            </div>
+            <table class="table">
+              <thead><tr><th style="width:220px">Document</th><th>Preview</th></tr></thead>
+              <tbody id="library-search-rows"></tbody>
+            </table>
+            <div class="console">
+              <div class="console-head"><span>GET /api/library/search</span><span class="status-chip">no request</span></div>
+              <pre id="library-search-out">—</pre>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Add a document</h2><span class="card-meta">records and HR</span></div>
+            <div class="card-body">
+              <form id="library-upload-form" class="form">
+                <div class="field-row">
+                  <label class="field"><span>Title</span><input name="title" value="Office move checklist" /></label>
+                  <label class="field"><span>Category</span>
+                    <select name="category">
+                      <option>GENERAL</option><option>HANDOVER</option><option>TRANSFER</option>
+                      <option>ROSTER</option><option>POLICY</option><option>COMPARTMENT</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="field-row">
+                  <label class="field"><span>Filename</span><input name="filename" value="move-checklist.txt" /></label>
+                  <label class="field"><span>Classification</span>
+                    <select name="classification">
+                      <option>UNCLASSIFIED</option><option>CONFIDENTIAL</option>
+                      <option>SECRET</option><option>TOP SECRET</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="field"><span>Body</span><textarea name="body" rows="3">Checklist for the third floor move.</textarea></label>
+                <button type="submit" class="btn btn-primary btn-block">Add document</button>
+              </form>
+            </div>
+            <div class="console">
+              <div class="console-head"><span>POST /api/library</span><span class="status-chip">no request</span></div>
+              <pre id="library-upload-out">—</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- -------------------------------------------------------- budget -->
       <section class="page hidden" data-page="budget">
         <div class="page-head">
           <div>
@@ -356,29 +556,21 @@
             <h1>Unit budget ledger</h1>
             <p class="sub">Fiscal year commitments and obligations by operating unit.</p>
           </div>
-          <div class="actions">
-            <button class="btn" id="budget-refresh">Refresh ledger</button>
-          </div>
+          <div class="actions"><button class="btn" id="budget-refresh">Refresh ledger</button></div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Ledger</h2>
-            <span class="panel-meta" id="budget-meta">—</span>
-          </div>
-          <div class="panel-body">
+        <div class="card">
+          <div class="card-head"><h2>Ledger</h2><span class="card-meta" id="budget-meta">—</span></div>
+          <div class="card-body">
             <form id="budget-load" class="form form-inline">
-              <label class="field field-grow">
-                <span>Unit</span>
-                <input name="unit" placeholder="leave blank for your own unit" />
-              </label>
+              <label class="field field-grow"><span>Unit</span><input name="unit" placeholder="leave blank for your own unit" /></label>
               <button type="submit" class="btn">Load ledger</button>
             </form>
           </div>
           <table class="table">
             <thead>
               <tr>
-                <th style="width:120px">Unit</th>
+                <th style="width:110px">Unit</th>
                 <th style="width:70px">FY</th>
                 <th>Line item</th>
                 <th>Justification</th>
@@ -389,20 +581,20 @@
             </thead>
             <tbody id="budget-rows"></tbody>
           </table>
-          <div class="panel-foot">
+          <div class="card-foot">
             <span class="muted" id="budget-count">No lines loaded</span>
             <strong id="budget-total"></strong>
           </div>
-          <div class="console" data-state="idle">
+          <div class="console">
             <div class="console-head"><span>GET /api/budget/lines</span><span class="status-chip">no request</span></div>
             <pre id="budget-console">—</pre>
           </div>
         </div>
 
-        <div class="two-col">
-          <div class="panel">
-            <div class="panel-head"><h2>New commitment</h2></div>
-            <div class="panel-body">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>New commitment</h2></div>
+            <div class="card-body">
               <form id="budget-create" class="form">
                 <div class="field-row">
                   <label class="field"><span>Unit</span><input name="unit_code" value="OPS-7" /></label>
@@ -419,15 +611,15 @@
                 <button type="submit" class="btn btn-primary btn-block">Add commitment</button>
               </form>
             </div>
-            <div class="console" data-state="idle">
+            <div class="console">
               <div class="console-head"><span>POST /api/budget/lines</span><span class="status-chip">no request</span></div>
               <pre id="budget-create-out">—</pre>
             </div>
           </div>
 
-          <div class="panel">
-            <div class="panel-head"><h2>Amend commitment</h2></div>
-            <div class="panel-body">
+          <div class="card">
+            <div class="card-head"><h2>Amend commitment</h2></div>
+            <div class="card-body">
               <form id="budget-edit" class="form">
                 <div class="field-row">
                   <label class="field"><span>Line id</span><input name="id" type="number" value="3" /></label>
@@ -442,7 +634,7 @@
                 </div>
               </form>
             </div>
-            <div class="console" data-state="idle">
+            <div class="console">
               <div class="console-head"><span>PATCH /api/budget/lines/:id</span><span class="status-chip">no request</span></div>
               <pre id="budget-edit-out">—</pre>
             </div>
@@ -450,7 +642,7 @@
         </div>
       </section>
 
-      <!-- ---------------------------------------------------- missions -->
+      <!-- ------------------------------------------------------ missions -->
       <section class="page hidden" data-page="missions">
         <div class="page-head">
           <div>
@@ -458,31 +650,24 @@
             <h1>Mission plans</h1>
             <p class="sub">Plans you own. A plan is released to operations once a director approves it.</p>
           </div>
-          <div class="actions">
-            <button class="btn" id="missions-refresh">Refresh</button>
-          </div>
+          <div class="actions"><button class="btn" id="missions-refresh">Refresh</button></div>
         </div>
 
-        <div class="two-col">
-          <div class="panel">
-            <div class="panel-head"><h2>Plans</h2><span class="panel-meta" id="missions-meta"></span></div>
+        <div class="grid-2 section-gap">
+          <div class="card">
+            <div class="card-head"><h2>Plans</h2><span class="card-meta" id="missions-meta"></span></div>
             <table class="table">
               <thead>
-                <tr>
-                  <th style="width:160px">Plan code</th>
-                  <th>Title</th>
-                  <th style="width:120px">Class</th>
-                  <th style="width:110px">Status</th>
-                </tr>
+                <tr><th style="width:160px">Plan code</th><th>Title</th><th style="width:120px">Class</th><th style="width:110px">Status</th></tr>
               </thead>
               <tbody id="mission-rows"></tbody>
             </table>
             <div class="empty" id="missions-empty">Loading plans…</div>
           </div>
 
-          <div class="panel">
-            <div class="panel-head"><h2>Draft a plan</h2></div>
-            <div class="panel-body">
+          <div class="card">
+            <div class="card-head"><h2>Draft a plan</h2></div>
+            <div class="card-body">
               <form id="mission-create" class="form">
                 <div class="field-row">
                   <label class="field"><span>Plan code</span><input name="code" value="FBI-2026-0099" /></label>
@@ -497,25 +682,20 @@
                 <button type="submit" class="btn btn-primary btn-block">Create draft</button>
               </form>
             </div>
-            <div class="console" data-state="idle">
+            <div class="console">
               <div class="console-head"><span>POST /api/missions</span><span class="status-chip">no request</span></div>
               <pre id="mission-create-out">—</pre>
             </div>
           </div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Plan record</h2>
-            <span class="panel-meta" id="mission-meta">Select a plan</span>
-          </div>
-          <div class="panel-body" id="mission-body">
-            <p class="muted">No plan selected.</p>
-          </div>
+        <div class="card">
+          <div class="card-head"><h2>Plan record</h2><span class="card-meta" id="mission-meta">Select a plan</span></div>
+          <div class="card-body" id="mission-body"><p class="muted">No plan selected.</p></div>
         </div>
       </section>
 
-      <!-- --------------------------------------------------- personnel -->
+      <!-- ----------------------------------------------------- personnel -->
       <section class="page hidden" data-page="personnel">
         <div class="page-head">
           <div>
@@ -529,8 +709,8 @@
           </div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head"><h2>Roster</h2><span class="panel-meta" id="personnel-meta"></span></div>
+        <div class="card">
+          <div class="card-head"><h2>Roster</h2><span class="card-meta" id="personnel-meta"></span></div>
           <table class="table">
             <thead>
               <tr>
@@ -547,21 +727,19 @@
           <div class="empty" id="personnel-empty">Loading roster…</div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head"><h2>Personnel file</h2><span class="panel-meta" id="personnel-file-meta">Select a person</span></div>
-          <div class="panel-body" id="personnel-file">
-            <p class="muted">No record selected.</p>
-          </div>
-          <div class="console" data-state="idle">
+        <div class="card">
+          <div class="card-head"><h2>Personnel file</h2><span class="card-meta" id="personnel-file-meta">Select a person</span></div>
+          <div class="card-body" id="personnel-file"><p class="muted">No record selected.</p></div>
+          <div class="console">
             <div class="console-head"><span>GET /api/personnel/:id</span><span class="status-chip">no request</span></div>
             <pre id="personnel-out">—</pre>
           </div>
         </div>
 
-        <div class="two-col">
-          <div class="panel">
-            <div class="panel-head"><h2>Add record</h2><span class="panel-meta">HR and directorate</span></div>
-            <div class="panel-body">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>Add record</h2><span class="card-meta">HR and directorate</span></div>
+            <div class="card-body">
               <form id="personnel-create" class="form">
                 <div class="field-row">
                   <label class="field"><span>Email</span><input name="email" value="new.hire@fednet.gov" /></label>
@@ -575,15 +753,15 @@
                 <button type="submit" class="btn btn-primary btn-block">Add record</button>
               </form>
             </div>
-            <div class="console" data-state="idle">
+            <div class="console">
               <div class="console-head"><span>POST /api/personnel</span><span class="status-chip">no request</span></div>
               <pre id="personnel-create-out">—</pre>
             </div>
           </div>
 
-          <div class="panel">
-            <div class="panel-head"><h2>Update record</h2><span class="panel-meta">HR and directorate</span></div>
-            <div class="panel-body">
+          <div class="card">
+            <div class="card-head"><h2>Update record</h2><span class="card-meta">HR and directorate</span></div>
+            <div class="card-body">
               <form id="personnel-edit" class="form">
                 <div class="field-row">
                   <label class="field"><span>Record id</span><input name="id" type="number" value="5" /></label>
@@ -596,7 +774,7 @@
                 </div>
               </form>
             </div>
-            <div class="console" data-state="idle">
+            <div class="console">
               <div class="console-head"><span>PATCH /api/personnel/:id</span><span class="status-chip">no request</span></div>
               <pre id="personnel-edit-out">—</pre>
             </div>
@@ -604,7 +782,7 @@
         </div>
       </section>
 
-      <!-- ------------------------------------------------------- units -->
+      <!-- --------------------------------------------------------- units -->
       <section class="page hidden" data-page="units">
         <div class="page-head">
           <div>
@@ -612,13 +790,11 @@
             <h1>Compartmented units</h1>
             <p class="sub">Units, their published charter and the read-in roster. The sealed annex is limited to read-in personnel.</p>
           </div>
-          <div class="actions">
-            <button class="btn" id="units-refresh">Refresh</button>
-          </div>
+          <div class="actions"><button class="btn" id="units-refresh">Refresh</button></div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head"><h2>Unit register</h2><span class="panel-meta" id="units-meta"></span></div>
+        <div class="card">
+          <div class="card-head"><h2>Unit register</h2><span class="card-meta" id="units-meta"></span></div>
           <table class="table">
             <thead>
               <tr>
@@ -634,20 +810,20 @@
           <div class="empty" id="units-empty">Loading units…</div>
         </div>
 
-        <div class="two-col">
-          <div class="panel">
-            <div class="panel-head"><h2>Unit record</h2><span class="panel-meta" id="unit-meta">Select a unit</span></div>
-            <div class="panel-body" id="unit-body"><p class="muted">No unit selected.</p></div>
-            <div class="console" data-state="idle">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>Unit record</h2><span class="card-meta" id="unit-meta">Select a unit</span></div>
+            <div class="card-body" id="unit-body"><p class="muted">No unit selected.</p></div>
+            <div class="console">
               <div class="console-head"><span>GET /api/units/:id</span><span class="status-chip">no request</span></div>
               <pre id="unit-out">—</pre>
             </div>
           </div>
 
           <div>
-            <div class="panel">
-              <div class="panel-head"><h2>Roster editor</h2><span class="panel-meta">Unit clerk</span></div>
-              <div class="panel-body">
+            <div class="card">
+              <div class="card-head"><h2>Roster editor</h2><span class="card-meta">Unit clerk</span></div>
+              <div class="card-body">
                 <p class="hint">Add a person to a unit's read-in roster.</p>
                 <form id="unit-roster" class="form">
                   <div class="field-row">
@@ -657,15 +833,15 @@
                   <button type="submit" class="btn btn-primary btn-block">Add to roster</button>
                 </form>
               </div>
-              <div class="console" data-state="idle">
+              <div class="console">
                 <div class="console-head"><span>PATCH /api/units/:id/members</span><span class="status-chip">no request</span></div>
                 <pre id="unit-roster-out">—</pre>
               </div>
             </div>
 
-            <div class="panel">
-              <div class="panel-head"><h2>Register unit</h2><span class="panel-meta">Directorate</span></div>
-              <div class="panel-body">
+            <div class="card">
+              <div class="card-head"><h2>Register unit</h2><span class="card-meta">Directorate</span></div>
+              <div class="card-body">
                 <form id="unit-create" class="form">
                   <div class="field-row">
                     <label class="field"><span>Unit code</span><input name="code" value="OPS-9" /></label>
@@ -675,7 +851,7 @@
                   <button type="submit" class="btn btn-primary btn-block">Create unit</button>
                 </form>
               </div>
-              <div class="console" data-state="idle">
+              <div class="console">
                 <div class="console-head"><span>POST /api/units</span><span class="status-chip">no request</span></div>
                 <pre id="unit-create-out">—</pre>
               </div>
@@ -684,7 +860,64 @@
         </div>
       </section>
 
-      <!-- ------------------------------------------------------- admin -->
+      <!-- ------------------------------------------------------ red zone -->
+      <section class="page hidden" data-page="redzone">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Enclave / Red Zone</p>
+            <h1>Red Zone enclave</h1>
+            <p class="sub">A separate 2019 build that has not been migrated to bureau single sign-on. It has its own operator accounts.</p>
+          </div>
+          <div class="actions"><button class="btn hidden" id="rz-signout">Close enclave session</button></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="rz-panel">
+            <div class="rz-head">
+              <span class="rz-title"><i class="rz-dot"></i> Red Zone · operator access</span>
+              <span class="card-meta" id="rz-status">no session</span>
+            </div>
+            <div class="rz-body">
+              <p class="hint">Bureau accounts do not work here. Use the enclave credential.</p>
+              <form id="rz-login-form" class="form">
+                <label class="field"><span>Username</span><input name="username" value="" placeholder="enclave user" autocomplete="off" /></label>
+                <label class="field"><span>Password</span><input name="password" type="password" value="" placeholder="enclave password" autocomplete="off" /></label>
+                <button type="submit" class="btn rz-btn btn-block">Enter enclave</button>
+                <p class="form-error" id="rz-login-error"></p>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Enclave session</h2><span class="card-meta" id="rz-session">not signed in</span></div>
+            <div class="card-body">
+              <dl class="kv" id="rz-operator">
+                <dt>Operator</dt><dd class="muted">no enclave session</dd>
+              </dl>
+              <p class="hint" style="margin-top:14px">The console is operator-only. Analysts can sign in but cannot open it.</p>
+              <button class="btn btn-primary" id="rz-console-btn">Open operator console</button>
+            </div>
+            <div class="console">
+              <div class="console-head"><span>GET /api/redzone/console</span><span class="status-chip">no request</span></div>
+              <pre id="rz-console-out">—</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="rz-panel hidden" id="rz-console">
+          <div class="rz-head">
+            <span class="rz-title"><i class="rz-dot"></i> Intercept queue</span>
+            <span class="card-meta" id="rz-console-meta"></span>
+          </div>
+          <table class="rz-table">
+            <thead><tr><th style="width:100px">Channel</th><th>Subject</th><th style="width:180px">Captured</th><th style="width:130px">Class</th></tr></thead>
+            <tbody id="rz-rows"></tbody>
+          </table>
+          <div class="rz-body" id="rz-release-wrap"></div>
+        </div>
+      </section>
+
+      <!-- --------------------------------------------------------- admin -->
       <section class="page hidden" data-page="admin">
         <div class="page-head">
           <div>
@@ -694,30 +927,30 @@
           </div>
         </div>
 
-        <div class="two-col">
-          <div class="panel">
-            <div class="panel-head"><h2>Panel data</h2></div>
-            <div class="panel-body">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>Panel data</h2></div>
+            <div class="card-body">
               <p class="hint">Director-only configuration values and service seals.</p>
               <button class="btn btn-primary" id="panel-btn">Open director panel</button>
             </div>
-            <div class="console" data-state="idle">
+            <div class="console">
               <div class="console-head"><span>GET /api/admin/panel</span><span class="status-chip">no request</span></div>
               <pre id="panel-out">—</pre>
             </div>
           </div>
 
-          <div class="panel">
-            <div class="panel-head"><h2>Service audit trail</h2><span class="panel-meta">fednet-ingest</span></div>
-            <div class="panel-body">
+          <div class="card">
+            <div class="card-head"><h2>Service audit trail</h2><span class="card-meta">fednet-ingest</span></div>
+            <div class="card-body">
               <p class="hint">Read directly from the ingest service, not the gateway.</p>
               <button class="btn btn-primary" id="audit-btn">Load audit log</button>
             </div>
             <table class="table">
-              <thead><tr><th style="width:160px">Time</th><th style="width:200px">Actor</th><th style="width:160px">Action</th><th>Detail</th></tr></thead>
+              <thead><tr><th style="width:150px">Time</th><th style="width:190px">Actor</th><th style="width:150px">Action</th><th>Detail</th></tr></thead>
               <tbody id="audit-rows"></tbody>
             </table>
-            <div class="console" data-state="idle">
+            <div class="console">
               <div class="console-head"><span>GET /api/internal/audit-log</span><span class="status-chip">no request</span></div>
               <pre id="audit-out">—</pre>
             </div>
@@ -725,7 +958,7 @@
         </div>
       </section>
 
-      <!-- -------------------------------------------------- scoreboard -->
+      <!-- ---------------------------------------------------- scoreboard -->
       <section class="page hidden" data-page="scoreboard">
         <div class="page-head">
           <div>
@@ -735,11 +968,9 @@
           </div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head"><h2>Progress</h2><span class="panel-meta" id="score-meta">—</span></div>
-          <div class="panel-body">
-            <div class="progress"><span id="score-bar" style="width:0%"></span></div>
-          </div>
+        <div class="card">
+          <div class="card-head"><h2>Progress</h2><span class="card-meta" id="score-meta">—</span></div>
+          <div class="card-body"><div class="progress"><span id="score-bar" style="width:0%"></span></div></div>
           <table class="table">
             <thead><tr><th style="width:40px"></th><th>Challenge</th><th style="width:220px">Module</th><th style="width:220px">Category</th><th style="width:110px">Difficulty</th></tr></thead>
             <tbody id="score-rows"></tbody>
@@ -748,13 +979,13 @@
       </section>
 
     </main>
-  </div>
 
-  <footer class="gov-footer">
-    <span>FEDNET 1.1.0 · fednet-core</span>
-    <span id="foot-user">—</span>
-    <span>UNCLASSIFIED // FOUO</span>
-  </footer>
+    <footer class="gov-footer">
+      <span>FEDNET 1.2.0 · fednet-core</span>
+      <span id="foot-user">—</span>
+      <span>UNCLASSIFIED // FOUO</span>
+    </footer>
+  </div>
 </div>
 
 <script src="/app.js"></script>

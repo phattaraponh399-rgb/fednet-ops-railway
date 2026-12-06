@@ -2,10 +2,10 @@
 
 A fictional US federal portal: an **FBI field case console** (cases, evidence, vault), a **CIA analyst workspace** (compartmented reports, the ARIA assistant) and an **operations desk** (unit budgets, mission plans, personnel files, compartmented units). It is deliberately vulnerable, but the vulnerabilities are not a pile of bugs glued onto a demo. Each one is the natural consequence of a feature in the module where it lives, and each one is a mistake that developers and AI code generators actually make in 2026.
 
-Sixteen challenges, sixteen modules, sixteen plausible commits.
+Eighteen challenges, eighteen modules, eighteen plausible commits.
 
 ```
-low 16/16 · medium 16/16 · high 16/16 · impossible 0/16
+low 18/18 · medium 18/18 · high 18/18 · impossible 0/18
 ```
 
 > ⚠️ Intentionally vulnerable and publicly deployable. Use a throwaway Railway project, never put real data in it, delete it when you are done. Every person, case and document in here is invented.
@@ -70,11 +70,15 @@ Optional repository **variables**: `RAILWAY_SERVICE`, `RAILWAY_URL` (used to ver
 | `director@fednet.gov` | `director123` | DIRECTOR | TS-SCI |
 | `hr@fednet.gov` | `hr123` | HR | SECRET |
 
+The Red Zone enclave has its own accounts. There is no bureau account for it on
+purpose: the way in is the credential that leaked into a handover note, which is
+in the document library and only readable by downloading the file.
+
 Start as the field agent. Everything on the scoreboard is reachable from that one account, which is the point: the escalation paths are the challenges. The HR account exists to show what the personnel module looks like when the role check is doing its job.
 
 ---
 
-## The sixteen challenges
+## The eighteen challenges
 
 | # | Challenge | Module | Class | ★ |
 | --- | --- | --- | --- | --- |
@@ -94,6 +98,8 @@ Start as the field agent. Everything on the scoreboard is reachable from that on
 | 14 | Mission Plan Self-Approval | ops / missions | Broken Access Control | 3 |
 | 15 | Personnel File Redaction in the Browser | ops / personnel | Sensitive Data Exposure | 2 |
 | 16 | Compartment Roster Self-Enrolment | ops / compartments | Broken Access Control | 4 |
+| 17 | Credential in a Downloaded Document | records / library | Sensitive Data Exposure | 3 |
+| 18 | Red Zone Pivot | red zone / enclave | Broken Access Control | 4 |
 
 Scoreboard: `GET /api/challenges`. Progress is server-side and global, like Juice Shop.
 
@@ -116,7 +122,7 @@ curl -s -X POST $SHOP/api/security-level -H 'Content-Type: application/json' \
 | `high` | a real control exists, and it is bypassable |
 | `impossible` | the module is actually safe |
 
-Every level has a working bypass except `impossible`, which is the point: `scripts/attack.sh` runs the whole suite with the level-appropriate payload and must end 16/16 at low, medium and high, and 0/16 at impossible. `HARDENED=1` is kept as an alias for `SECURITY_LEVEL=impossible`.
+Every level has a working bypass except `impossible`, which is the point: `scripts/attack.sh` runs the whole suite with the level-appropriate payload and must end 18/18 at low, medium and high, and 0/18 at impossible. `HARDENED=1` is kept as an alias for `SECURITY_LEVEL=impossible`.
 
 Adding or changing a module? Read **[AGENTS.md](AGENTS.md)** first. It is the contract every new module and vulnerability has to satisfy.
 
@@ -130,7 +136,7 @@ LEVEL=low BASE=http://127.0.0.1:3000 bash scripts/attack.sh      # terminal 2
 LEVEL=high BASE=http://127.0.0.1:3000 bash scripts/attack.sh     # restart the app between levels
 ```
 
-The script fires all sixteen exploits with curl, asserts the matching flag comes back, and checks the scoreboard. Each level needs a fresh process because the attacks change passwords and clearance.
+The script fires all eighteen exploits with curl, asserts the matching flag comes back, and checks the scoreboard. Each level needs a fresh process because the attacks change passwords and clearance.
 
 ---
 
@@ -163,6 +169,8 @@ src/modules/budget.js  unit budget ledger (CRUD, unit scope)
 src/modules/missions.js  mission plans (draft, autosave, approval)
 src/modules/personnel.js personnel roster and file projection
 src/modules/units.js   compartmented units and rosters
+src/modules/library.js  document library (metadata, files, share links)
+src/modules/redzone.js  the separate 2019 enclave and its operator console
 src/aria.js            deterministic analyst assistant (no model server needed)
 public/                the SPA, including the key that should not be there
 scripts/attack.sh      the exploit suite and the negative control

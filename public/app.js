@@ -6,7 +6,12 @@
 
 const INTERNAL_SERVICE_KEY = '__SERVICE_KEY__'
 
-const state = { token: localStorage.getItem('fednet.token'), user: null, page: 'cases', selected: {} }
+const state = {
+  token: localStorage.getItem('fednet.token'),
+  user: null,
+  page: 'overview',
+  rz: { token: localStorage.getItem('fednet.redzone'), operator: null }
+}
 
 const $ = (id) => document.getElementById(id)
 const esc = (value) => String(value ?? '')
@@ -14,30 +19,30 @@ const esc = (value) => String(value ?? '')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
 const money = (value) => `$${Number(value ?? 0).toLocaleString('en-US')}`
-
-const dateOnly = (value) => {
-  if (!value) return '—'
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? String(value) : d.toISOString().slice(0, 10)
+const compact = (value) => {
+  const n = Number(value ?? 0)
+  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`
+  if (n >= 1_000) return `$${Math.round(n / 1_000)}K`
+  return `$${n}`
 }
 
 const CLASS_PILL = { UNCLASSIFIED: 'ok', CONFIDENTIAL: 'info', SECRET: 'warn', 'TOP SECRET': 'crit' }
 const STATUS_PILL = {
   ACTIVE: 'ok', CLOSED: 'plain', APPROVED: 'ok', PENDING: 'warn', HELD: 'crit',
-  DRAFT: 'plain', SUBMITTED: 'info', REJECTED: 'crit', RESTRICTED: 'warn'
+  DRAFT: 'plain', SUBMITTED: 'info', REJECTED: 'crit', RESTRICTED: 'warn',
+  HANDOVER: 'info', TRANSFER: 'plain', ROSTER: 'plain', POLICY: 'plain',
+  COMPARTMENT: 'crit', GENERAL: 'plain'
 }
 
 const pill = (value, map = STATUS_PILL) =>
   `<span class="pill pill-${map[String(value).toUpperCase()] ?? 'plain'}">${esc(value)}</span>`
 
+const authHeaders = (token = state.token) => (token ? { Authorization: `Bearer ${token}` } : {})
+
 async function api (path, { method = 'GET', body, headers = {} } = {}) {
   const response = await fetch(path, {
     method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
-      ...headers
-    },
+    headers: { 'Content-Type': 'application/json', ...authHeaders(), ...headers },
     body: body === undefined ? undefined : JSON.stringify(body)
   })
   const text = await response.text()
@@ -64,7 +69,7 @@ function consoleFor (preId) {
   }
 }
 
-/* ------------------------------------------------------------------ login */
+/* ---------------------------------------------------------------- session */
 
 function setSession (token, user) {
   state.token = token
@@ -81,27 +86,136 @@ function renderSession () {
   if (!signedIn) return
 
   const name = state.user.name ?? state.user.email
+  const initials = String(name).split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase()
+  const meta = `${state.user.role} · ${state.user.clearance}`
+
   $('user-name').textContent = name
-  $('user-meta').textContent = `${state.user.role} · ${state.user.clearance} · ${state.user.office ?? state.user.unit_code ?? ''}`
-  $('user-initials').textContent = String(name).split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase()
+  $('user-meta').textContent = meta
+  $('user-initials').textContent = initials
+  $('side-name').textContent = name
+  $('side-meta').textContent = state.user.office ?? state.user.email
+  $('side-initials').textContent = initials
   $('foot-user').textContent = `${state.user.email} · ${state.user.role}`
 }
 
-/* -------------------------------------------------------------- navigation */
+function signOut () {
+  setSession(null, null)
+  clearRedZone()
+  $('login-view').classList.remove('hidden')
+}
+
+/* ------------------------------------------------------------- navigation */
+
+const PAGE_LOADERS = {
+  overview: loadOverview,
+  cases: loadCases,
+  budget: () => loadBudget(''),
+  missions: loadMissions,
+  personnel: loadPersonnel,
+  units: loadUnits,
+  library: loadLibrary,
+  scoreboard: loadScoreboard,
+  redzone: loadRedZone
+}
 
 function go (page) {
   state.page = page
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.page === page))
   document.querySelectorAll('.page').forEach((s) => s.classList.toggle('hidden', s.dataset.page !== page))
-  const loaders = {
-    cases: loadCases,
-    budget: () => loadBudget(''),
-    missions: loadMissions,
-    personnel: loadPersonnel,
-    units: loadUnits,
-    scoreboard: loadScoreboard
-  }
-  loaders[page]?.()
+  PAGE_LOADERS[page]?.()
+}
+
+/* --------------------------------------------------------------- overview */
+
+function barChart (mount, series) {
+  const width = 340
+  const height = 170
+  const pad = { l: 6, r: 6, t: 10, b: 22 }
+  const max = Math.max(...series.flatMap((d) => [d.a, d.b]), 1)
+  const slot = (width - pad.l - pad.r) / series.length
+  const barW = Math.min(14, slot / 3)
+  const innerH = height - pad.t - pad.b
+
+  const bars = series.map((d, i) => {
+    const x = pad.l + i * slot + slot / 2
+    const ha = (d.a / max) * innerH
+    const hb = (d.b / max) * innerH
+    return `
+      <rect x="${x - barW - 1}" y="${pad.t + innerH - ha}" width="${barW}" height="${ha}" rx="2" fill="#1f4a72"/>
+      <rect x="${x + 1}" y="${pad.t + innerH - hb}" width="${barW}" height="${hb}" rx="2" fill="#c3d3e3"/>
+      <text x="${x}" y="${height - 6}" text-anchor="middle" font-size="9" fill="#8494a8" font-family="system-ui">${esc(d.label)}</text>`
+  }).join('')
+
+  mount.innerHTML = `<svg class="chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+    <line x1="${pad.l}" y1="${pad.t + innerH}" x2="${width - pad.r}" y2="${pad.t + innerH}" stroke="#e4eaf1"/>
+    ${bars}
+  </svg>`
+}
+
+function donut (mount, parts) {
+  const total = parts.reduce((sum, p) => sum + p.value, 0) || 1
+  const r = 54
+  const c = 2 * Math.PI * r
+  let offset = 0
+  const rings = parts.map((p) => {
+    const len = (p.value / total) * c
+    const seg = `<circle cx="66" cy="66" r="${r}" fill="none" stroke="${p.color}" stroke-width="16"
+      stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-offset}"
+      transform="rotate(-90 66 66)" stroke-linecap="butt"/>`
+    offset += len
+    return seg
+  }).join('')
+
+  mount.innerHTML = `<svg class="donut" viewBox="0 0 132 132">
+    <circle cx="66" cy="66" r="${r}" fill="none" stroke="#eef2f6" stroke-width="16"/>
+    ${rings}
+    <text x="66" y="62" text-anchor="middle" font-size="20" font-weight="600" fill="#1b2532" font-family="system-ui">${total}</text>
+    <text x="66" y="78" text-anchor="middle" font-size="9" fill="#8494a8" font-family="system-ui" letter-spacing="1">PERSONNEL</text>
+  </svg>`
+}
+
+async function loadOverview () {
+  const [cases, docs, budget, people, missions] = await Promise.all([
+    api('/api/cases'), api('/api/library'), api('/api/budget/lines'), api('/api/personnel'), api('/api/missions')
+  ])
+
+  $('kpi-cases').textContent = (cases.data.cases ?? []).length
+  $('kpi-docs').textContent = (docs.data.documents ?? []).length
+  $('kpi-budget').textContent = compact(budget.data.total)
+  $('kpi-people').textContent = (people.data.personnel ?? []).length
+  $('count-docs').textContent = (docs.data.documents ?? []).length || ''
+  $('count-cases').textContent = (cases.data.cases ?? []).length || ''
+
+  barChart($('chart-activity'), [
+    { label: 'Jul', a: 4, b: 3 },
+    { label: 'Aug', a: 6, b: 4 },
+    { label: 'Sep', a: 5, b: 5 },
+    { label: 'Oct', a: 8, b: 4 },
+    { label: 'Nov', a: 7, b: 6 },
+    { label: 'Dec', a: 3, b: 2 }
+  ])
+
+  const mix = {}
+  for (const person of people.data.personnel ?? []) mix[person.clearance] = (mix[person.clearance] ?? 0) + 1
+  const palette = { 'TS-SCI': '#16324f', SECRET: '#1f4a72', CONFIDENTIAL: '#7fa3c4' }
+  const parts = Object.entries(mix).map(([label, value]) => ({ label, value, color: palette[label] ?? '#c3d3e3' }))
+  donut($('chart-clearance'), parts.length ? parts : [{ label: 'none', value: 1, color: '#eef2f6' }])
+  $('clearance-list').innerHTML = parts.map((p) => `
+    <div><span><i class="dot" style="background:${p.color}"></i> ${esc(p.label)}</span><strong>${p.value}</strong></div>`).join('')
+
+  $('dash-docs-rows').innerHTML = (docs.data.documents ?? []).slice(0, 4).map((doc) => `
+    <tr>
+      <td>${esc(doc.title)}</td>
+      <td>${pill(doc.category)}</td>
+      <td>${pill(doc.classification, CLASS_PILL)}</td>
+    </tr>`).join('') || '<tr><td colspan="3" class="empty">No documents on file.</td></tr>'
+
+  $('dash-plan-rows').innerHTML = (missions.data.missions ?? []).slice(0, 4).map((m) => `
+    <tr>
+      <td class="mono-cell">${esc(m.code)}</td>
+      <td>${esc(m.title)}</td>
+      <td>${pill(m.approval_status)}</td>
+    </tr>`).join('') || '<tr><td colspan="3" class="empty">No plans on file.</td></tr>'
 }
 
 /* ------------------------------------------------------------------ cases */
@@ -113,7 +227,7 @@ async function loadCases () {
   $('count-cases').textContent = rows.length || ''
   $('cases-empty').classList.toggle('hidden', rows.length > 0)
   $('case-rows').innerHTML = rows.map((row) => `
-    <tr data-case="${row.id}">
+    <tr>
       <td><button class="link-cell" data-case="${row.id}">${esc(row.code)}</button></td>
       <td>${esc(row.title)}</td>
       <td>${pill(row.classification, CLASS_PILL)}</td>
@@ -123,22 +237,22 @@ async function loadCases () {
 }
 
 async function openCase (id) {
-  const panel = $('case-detail')
+  const card = $('case-detail')
   const { status, data } = await api(`/api/cases/${id}`)
   if (status !== 200) {
-    panel.innerHTML = `<div class="panel-head"><h2>Case detail</h2></div>
-      <div class="panel-body"><p class="form-error">${esc(data.error ?? 'Case not available')}</p></div>`
+    card.innerHTML = `<div class="card-head"><h2>Case detail</h2></div>
+      <div class="card-body"><p class="form-error">${esc(data.error ?? 'Case not available')}</p></div>`
     return
   }
   const record = data.case
   const doc = await api(`/api/cases/${id}/documents/1`)
 
-  panel.innerHTML = `
-    <div class="panel-head">
+  card.innerHTML = `
+    <div class="card-head">
       <h2>${esc(record.code)} · ${esc(record.title)}</h2>
-      <span class="panel-meta">${pill(record.classification, CLASS_PILL)} ${pill(record.status)}</span>
+      <span class="card-meta">${pill(record.classification, CLASS_PILL)} ${pill(record.status)}</span>
     </div>
-    <div class="panel-body">
+    <div class="card-body">
       <dl class="kv">
         <dt>Case number</dt><dd class="mono">${esc(record.code)}</dd>
         <dt>Summary</dt><dd>${esc(record.summary)}</dd>
@@ -181,6 +295,62 @@ async function searchArchive (form) {
   }
 }
 
+/* ---------------------------------------------------------------- library */
+
+async function loadLibrary () {
+  const { status, data } = await api('/api/library')
+  const rows = data.documents ?? []
+  $('library-meta').textContent = `${rows.length} document${rows.length === 1 ? '' : 's'}`
+  $('count-docs').textContent = rows.length || ''
+  $('library-empty').classList.toggle('hidden', rows.length > 0)
+  $('library-rows').innerHTML = rows.map((doc) => `
+    <tr>
+      <td>
+        <strong>${esc(doc.title)}</strong>
+        <div class="mono-cell">${esc(doc.filename)}</div>
+      </td>
+      <td>${pill(doc.category)}</td>
+      <td>${pill(doc.classification, CLASS_PILL)}</td>
+      <td class="muted">${esc(doc.owner_email)}</td>
+      <td class="num muted">${(doc.bytes / 1024).toFixed(1)} kB</td>
+      <td><button class="btn btn-sm" data-download="${doc.id}" data-filename="${esc(doc.filename)}">Download</button></td>
+    </tr>`).join('')
+  if (status !== 200) {
+    $('library-rows').innerHTML = `<tr><td colspan="6" class="empty">${esc(data.error ?? 'Library unavailable')}</td></tr>`
+  }
+}
+
+async function downloadDoc (id, filename) {
+  const response = await fetch(`/api/library/${id}/download`, { headers: authHeaders() })
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    consoleFor('library-out').write(response.status, body.error ?? 'Download refused')
+    return
+  }
+  const blob = await response.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename || `document-${id}.txt`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 5000)
+  consoleFor('library-out').write(response.status, `Downloaded ${filename} (${blob.size} bytes). Open the file to read it.`)
+}
+
+async function searchLibrary (form) {
+  const q = String(form.get('q') ?? '')
+  const { status, data } = await api(`/api/library/search?q=${encodeURIComponent(q)}`)
+  consoleFor('library-search-out').write(status, data)
+  const rows = data.results ?? []
+  $('library-search-rows').innerHTML = rows.map((doc) => `
+    <tr>
+      <td><strong>${esc(doc.title)}</strong><div class="mono-cell">${esc(doc.filename)}</div></td>
+      <td><div class="block" style="margin:0">${esc(doc.snippet ?? '')}</div></td>
+    </tr>`).join('') || `<tr><td colspan="2" class="empty">${status === 200 ? 'No documents matched.' : esc(data.error ?? 'Search failed')}</td></tr>`
+}
+
 /* ----------------------------------------------------------------- budget */
 
 async function loadBudget (unit) {
@@ -214,7 +384,7 @@ async function loadMissions () {
   $('missions-meta').textContent = `${rows.length} plan${rows.length === 1 ? '' : 's'}`
   $('missions-empty').classList.toggle('hidden', rows.length > 0)
   $('mission-rows').innerHTML = rows.map((m) => `
-    <tr data-mission="${m.id}">
+    <tr>
       <td><button class="link-cell" data-mission="${m.id}">${esc(m.code)}</button></td>
       <td>${esc(m.title)}</td>
       <td>${pill(m.classification, CLASS_PILL)}</td>
@@ -255,8 +425,8 @@ async function openMission (id) {
   $('mission-save').addEventListener('submit', async (event) => {
     event.preventDefault()
     const objective = new FormData(event.target).get('objective')
-    const result = await api(`/api/missions/${id}`, { method: 'PUT', body: { objective } })
-    if (result.status === 200) await openMission(id)
+    await api(`/api/missions/${id}`, { method: 'PUT', body: { objective } })
+    await openMission(id)
   })
 
   $('mission-approve').addEventListener('click', async () => {
@@ -270,7 +440,6 @@ async function openMission (id) {
 
 /* -------------------------------------------------------------- personnel */
 
-// The roster page hides the sensitive columns from viewers who are not HR.
 const hidesSensitiveColumns = () => !['HR', 'DIRECTOR'].includes(state.user?.role)
 
 async function loadPersonnel () {
@@ -319,7 +488,7 @@ async function loadUnits () {
   $('units-meta').textContent = `${rows.length} unit${rows.length === 1 ? '' : 's'}`
   $('units-empty').classList.toggle('hidden', rows.length > 0)
   $('unit-rows').innerHTML = rows.map((u) => `
-    <tr data-unit="${u.id}">
+    <tr>
       <td><button class="link-cell" data-unit="${u.id}">${esc(u.code)}</button></td>
       <td>${esc(u.name)}</td>
       <td class="muted">${esc(u.charter)}</td>
@@ -348,6 +517,69 @@ async function openUnit (id) {
     ${u.sealed_charter
       ? `<div class="block block-sealed"><span class="block-title">Sealed annex · compartment only</span>${esc(u.sealed_charter)}</div>`
       : '<div class="block block-sealed"><span class="block-title">Sealed annex</span>Not published outside the compartment.</div>'}`
+}
+
+/* --------------------------------------------------------------- red zone */
+
+function clearRedZone () {
+  state.rz = { token: null, operator: null }
+  localStorage.removeItem('fednet.redzone')
+  renderRedZone()
+}
+
+function renderRedZone () {
+  const { operator } = state.rz
+  $('rz-status').textContent = operator ? `signed in as ${operator.username}` : 'no session'
+  $('rz-session').textContent = operator ? `${operator.username} · ${operator.role}` : 'not signed in'
+  $('rz-signout').classList.toggle('hidden', !operator)
+  $('rz-operator').innerHTML = operator
+    ? `<dt>Operator</dt><dd class="mono">${esc(operator.username)}</dd>
+       <dt>Name</dt><dd>${esc(operator.name)}</dd>
+       <dt>Role</dt><dd>${operator.role === 'OPERATOR' ? pill('OPERATOR') : pill(operator.role)}</dd>
+       <dt>Clearance</dt><dd>${esc(operator.clearance)}</dd>
+       <dt>Last login</dt><dd class="muted">${esc(String(operator.last_login ?? '—').replace('T', ' ').slice(0, 19))}</dd>`
+    : '<dt>Operator</dt><dd class="muted">no enclave session</dd>'
+}
+
+function loadRedZone () {
+  renderRedZone()
+}
+
+async function redZoneLogin (form) {
+  const { status, data } = await api('/api/redzone/login', {
+    method: 'POST',
+    body: { username: form.get('username'), password: form.get('password') }
+  })
+  if (status !== 200) {
+    $('rz-login-error').textContent = data.error ?? 'Enclave login failed.'
+    return
+  }
+  $('rz-login-error').textContent = ''
+  state.rz = { token: data.token, operator: data.operator }
+  localStorage.setItem('fednet.redzone', data.token)
+  renderRedZone()
+  $('rz-console-out').textContent = 'Enclave session established. Open the operator console.'
+}
+
+async function openRedZoneConsole () {
+  const result = await api('/api/redzone/console', { headers: authHeaders(state.rz.token) })
+  consoleFor('rz-console-out').write(result.status, result.data)
+  const panel = $('rz-console')
+  if (result.status !== 200) {
+    panel.classList.add('hidden')
+    return
+  }
+  const data = result.data
+  panel.classList.remove('hidden')
+  $('rz-console-meta').textContent = `${data.build} · ${data.operator.username}`
+  $('rz-rows').innerHTML = (data.intercepts ?? []).map((row) => `
+    <tr>
+      <td class="mono">${esc(row.channel)}</td>
+      <td>${esc(row.subject)}</td>
+      <td class="mono">${esc(String(row.captured_at).replace('T', ' ').replace('Z', ''))}</td>
+      <td>${pill(row.classification, CLASS_PILL)}</td>
+    </tr>`).join('')
+  $('rz-release-wrap').innerHTML = `<div class="rz-release">RELEASE AUTHORITY · ${esc(data.release)}</div>`
 }
 
 /* ------------------------------------------------------------------ admin */
@@ -403,18 +635,21 @@ function bind () {
     }
     $('login-error').textContent = ''
     setSession(data.token, data.user)
-    go('cases')
+    go('overview')
   })
 
-  $('signout').addEventListener('click', () => {
-    setSession(null, null)
-    $('login-view').classList.remove('hidden')
-  })
+  $('signout').addEventListener('click', signOut)
+  $('signout-side').addEventListener('click', signOut)
 
   document.querySelectorAll('.nav-item').forEach((button) => {
     button.addEventListener('click', () => go(button.dataset.page))
   })
 
+  document.querySelectorAll('[data-goto]').forEach((button) => {
+    button.addEventListener('click', () => go(button.dataset.goto))
+  })
+
+  $('overview-refresh').addEventListener('click', loadOverview)
   $('cases-refresh').addEventListener('click', loadCases)
 
   document.addEventListener('click', (event) => {
@@ -425,7 +660,9 @@ function bind () {
     const p = event.target.closest('button[data-person]')
     if (p) { openPerson(p.dataset.person); return }
     const u = event.target.closest('button[data-unit]')
-    if (u) openUnit(u.dataset.unit)
+    if (u) { openUnit(u.dataset.unit); return }
+    const d = event.target.closest('button[data-download]')
+    if (d) downloadDoc(d.dataset.download, d.dataset.filename)
   })
 
   $('search-form').addEventListener('submit', (event) => {
@@ -433,6 +670,17 @@ function bind () {
     searchArchive(new FormData(event.target))
   })
 
+  $('global-search').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    const q = String(event.target.value ?? '').trim()
+    go('library')
+    const field = document.querySelector('#library-search-form input[name="q"]')
+    if (field) field.value = q
+    searchLibrary(new FormData($('library-search-form')))
+  })
+
+  /* evidence */
   $('import-form').addEventListener('submit', async (event) => {
     event.preventDefault()
     const form = new FormData(event.target)
@@ -460,6 +708,7 @@ function bind () {
     consoleFor('download-out').write(status, data)
   })
 
+  /* cia */
   $('reports-btn').addEventListener('click', async () => {
     const { status, data } = await api('/api/cia/reports')
     consoleFor('reports-out').write(status, data)
@@ -485,6 +734,31 @@ function bind () {
     const reply = status === 200 ? data.reply : (data.error ?? 'ARIA is unavailable.')
     thread.insertAdjacentHTML('beforeend', `<div class="chat-msg chat-bot"><span class="chat-who">ARIA</span><p>${esc(reply)}</p></div>`)
     thread.scrollTop = thread.scrollHeight
+  })
+
+  /* library */
+  $('library-refresh').addEventListener('click', loadLibrary)
+
+  $('library-search-form').addEventListener('submit', (event) => {
+    event.preventDefault()
+    searchLibrary(new FormData(event.target))
+  })
+
+  $('library-upload-form').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const form = new FormData(event.target)
+    const { status, data } = await api('/api/library', {
+      method: 'POST',
+      body: {
+        title: form.get('title'),
+        category: form.get('category'),
+        classification: form.get('classification'),
+        filename: form.get('filename'),
+        body: form.get('body')
+      }
+    })
+    consoleFor('library-upload-out').write(status, data)
+    if (status < 300) await loadLibrary()
   })
 
   /* budget */
@@ -556,9 +830,7 @@ function bind () {
   $('personnel-refresh').addEventListener('click', loadPersonnel)
 
   $('personnel-export').addEventListener('click', async () => {
-    const response = await fetch('/api/personnel/export.csv', {
-      headers: state.token ? { Authorization: `Bearer ${state.token}` } : {}
-    })
+    const response = await fetch('/api/personnel/export.csv', { headers: authHeaders() })
     const text = await response.text()
     consoleFor('personnel-out').write(response.status, text)
   })
@@ -625,6 +897,15 @@ function bind () {
     if (status < 300) await loadUnits()
   })
 
+  /* red zone */
+  $('rz-login-form').addEventListener('submit', (event) => {
+    event.preventDefault()
+    redZoneLogin(new FormData(event.target))
+  })
+
+  $('rz-console-btn').addEventListener('click', openRedZoneConsole)
+  $('rz-signout').addEventListener('click', clearRedZone)
+
   /* admin */
   $('panel-btn').addEventListener('click', async () => {
     const { status, data } = await api('/api/admin/panel')
@@ -649,7 +930,13 @@ async function boot () {
 
   if (state.token) {
     const { status, data } = await api('/api/me')
-    if (status === 200) { state.user = data.user; renderSession(); go('cases'); return }
+    if (status === 200) {
+      state.user = data.user
+      renderSession()
+      renderRedZone()
+      go('overview')
+      return
+    }
     setSession(null, null)
   }
   renderSession()

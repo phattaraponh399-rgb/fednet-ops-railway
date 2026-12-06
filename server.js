@@ -16,6 +16,8 @@ import { router as budgetRouter } from './src/modules/budget.js'
 import { router as missionsRouter } from './src/modules/missions.js'
 import { router as personnelRouter } from './src/modules/personnel.js'
 import { router as unitsRouter } from './src/modules/units.js'
+import { router as libraryRouter } from './src/modules/library.js'
+import { router as redzoneRouter } from './src/modules/redzone.js'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 seed()
@@ -66,6 +68,8 @@ app.use(budgetRouter)
 app.use(missionsRouter)
 app.use(personnelRouter)
 app.use(unitsRouter)
+app.use(libraryRouter)
+app.use(redzoneRouter)
 
 /* ------------------------------------------------------------- meta routes */
 

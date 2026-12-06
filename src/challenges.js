@@ -163,6 +163,26 @@ export const CHALLENGES = [
     derivesFrom: 'Juice Shop: Admin Section (the same field is the check and the data)',
     mistake: 'The read check trusts the roster, and the roster editor is open to any signed-in user.',
     loot: 'SIGMA sealed charter'
+  },
+  {
+    key: 'doc-credential-leak',
+    name: 'Credential in a Downloaded Document',
+    module: 'Documents / library',
+    category: 'Sensitive Data Exposure',
+    difficulty: 3,
+    derivesFrom: 'Juice Shop: leaked credential material in an attachment',
+    mistake: 'The library lists metadata, but the file behind it is served by id: the ownership check was added to the list, and the preview returns whole documents.',
+    loot: 'Red Zone operator credential'
+  },
+  {
+    key: 'redzone-pivot',
+    name: 'Red Zone Pivot',
+    module: 'Red Zone / legacy enclave',
+    category: 'Broken Access Control',
+    difficulty: 4,
+    derivesFrom: 'Juice Shop: Admin Registration (a second system repeats the first one mistake)',
+    mistake: 'The enclave profile endpoint spreads the request body onto the operator row, so an analyst can make themselves an operator.',
+    loot: 'Red Zone operator console'
   }
 ]
 

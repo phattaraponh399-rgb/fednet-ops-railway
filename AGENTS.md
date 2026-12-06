@@ -10,7 +10,7 @@ The goal is not "a vulnerable app". The goal is **a believable app that fails th
 
 | Term | Meaning |
 | --- | --- |
-| **module** | One feature area of the portal, living in `src/modules/<name>.js` (auth, cases, evidence, workspace, admin, budget, missions, personnel, units). |
+| **module** | One feature area of the portal, living in `src/modules/<name>.js` (auth, cases, evidence, workspace, admin, budget, missions, personnel, units, library, redzone). |
 | **vulnerability** | One mistake inside a module, with an id, a level ladder and a challenge. |
 | **challenge** | The scored entry in `src/challenges.js`, detected server-side. |
 | **ladder** | The four implementations of one vulnerability: `low`, `medium`, `high`, `impossible`. |

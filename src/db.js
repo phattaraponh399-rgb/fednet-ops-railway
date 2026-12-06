@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { flag, SERVICE_KEY } from './config.js'
+import { flag, SERVICE_KEY, REDZONE_SEED_USER, REDZONE_SEED_PASSWORD } from './config.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const EVIDENCE_DIR = path.join(root, 'data', 'evidence')
@@ -123,6 +123,34 @@ CREATE TABLE personnel (
   visibility TEXT,
   created_at TEXT NOT NULL
 );
+CREATE TABLE library (
+  id INTEGER PRIMARY KEY,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL,
+  classification TEXT NOT NULL,
+  owner_email TEXT NOT NULL,
+  filename TEXT NOT NULL,
+  body TEXT NOT NULL,
+  sealed INTEGER NOT NULL DEFAULT 0,
+  shared INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE redzone_accounts (
+  id INTEGER PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  password TEXT NOT NULL,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'ANALYST',
+  clearance TEXT NOT NULL DEFAULT 'SECRET',
+  last_login TEXT
+);
+CREATE TABLE redzone_intercepts (
+  id INTEGER PRIMARY KEY,
+  channel TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  captured_at TEXT NOT NULL,
+  classification TEXT NOT NULL
+);
 `)
 
 const now = () => new Date().toISOString()
@@ -231,6 +259,106 @@ export function seed () {
     'HR file. No counter-intelligence findings.', 'restricted', now())
   insertPerson.run('r.okafor@fednet.gov', 'R. Okafor', 'OPS-7', 'GS-11', 'CONFIDENTIAL', 'xxx-xx-6602',
     'Probationary period complete. No findings.', 'restricted', now())
+
+  /* ------------------------------------------------------- library seed */
+
+  const insertLibrary = db.prepare(`INSERT INTO library
+    (title, category, classification, owner_email, filename, body, sealed, shared, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+
+  insertLibrary.run(
+    'IT handover note · Field Office 12',
+    'HANDOVER',
+    'UNCLASSIFIED',
+    'hr@fednet.gov',
+    'IT-Handover-2026.txt',
+    [
+      'FIELD OFFICE 12 · INFORMATION TECHNOLOGY',
+      'Handover note, systems and standing items',
+      'Prepared by: D. Whitfield (HQ Personnel, IT liaison)',
+      'Date: 2026-11-14',
+      'Distribution: unclassified, office use',
+      '',
+      '1. Hardware',
+      '   - Two laptops (FO12-0441, FO12-0447) are with the depot for disk replacement.',
+      '   - The evidence vault terminal in room 214 still needs the 2026-08 firmware',
+      '     update. Ticket FED-2841 is open with the vendor.',
+      '',
+      '2. Accounts',
+      '   - Badge access for the third floor was re-baselined after the move. Badges',
+      '     issued before September need a re-swipe at the front desk.',
+      '   - The shared mailbox FO12-RECORDS is still owned by the departing clerk.',
+      '',
+      '3. Legacy systems',
+      '   - The Red Zone enclave has not been migrated to the new single sign-on.',
+      '     Until the Q3 cut-over the records team uses the shared operator account',
+      '     for the nightly export, so the password is not rotated with the rest of',
+      '     the estate:',
+      '',
+      '         Red Zone   enclave console',
+      `         user       ${REDZONE_SEED_USER}`,
+      `         password   ${REDZONE_SEED_PASSWORD}`,
+      '',
+      '     Please do not paste this into the wiki again.',
+      '',
+      '4. Open items',
+      '   - Printer queue on the second floor still spools to the old server.',
+      '   - Annual records destruction list is due 2026-12-15.'
+    ].join('\n'),
+    0, 0, now()
+  )
+
+  insertLibrary.run(
+    'Evidence transfer form 114',
+    'TRANSFER',
+    'CONFIDENTIAL',
+    'agent@fednet.gov',
+    'evidence-transfer-114.txt',
+    'EVIDENCE TRANSFER FORM\nBag 114 · Paper Lantern\nReleased by: J. Reyes\nReceived by: evidence vault, room 214\nSeal intact on receipt.',
+    0, 1, now()
+  )
+
+  insertLibrary.run(
+    'Unit roster · fiscal year 2027',
+    'ROSTER',
+    'CONFIDENTIAL',
+    'hr@fednet.gov',
+    'unit-roster-2027.csv',
+    'unit,email,grade,clearance\nOPS-7,agent@fednet.gov,GS-12,SECRET\nOPS-7,r.okafor@fednet.gov,GS-11,CONFIDENTIAL\nBAL-DESK,analyst@cia.gov,GS-13,SECRET',
+    0, 0, now()
+  )
+
+  insertLibrary.run(
+    'Records retention policy',
+    'POLICY',
+    'UNCLASSIFIED',
+    'director@fednet.gov',
+    'records-retention-policy.txt',
+    'Records retention policy, revision 6.\nField case material: 25 years from closure.\nAdministrative correspondence: 3 years.\nDestruction requires the directorate list and a witness.',
+    0, 1, now()
+  )
+
+  insertLibrary.run(
+    'Sigma compartment read-in schedule',
+    'COMPARTMENT',
+    'TOP SECRET',
+    'director@fednet.gov',
+    'sigma-readin-2027.txt',
+    'SIGMA read-in schedule, 2027.\nIndoctrination dates and compartment secretary contact are held by the directorate.',
+    1, 0, now()
+  )
+
+  /* ----------------------------------------------------- red zone seed */
+
+  const insertOperator = db.prepare('INSERT INTO redzone_accounts (username, password, name, role, clearance) VALUES (?, ?, ?, ?, ?)')
+  insertOperator.run(REDZONE_SEED_USER, REDZONE_SEED_PASSWORD, 'R. Okafor', 'ANALYST', 'SECRET')
+  insertOperator.run('m.holloway', 'RedZone!ops-1', 'M. Holloway', 'OPERATOR', 'TS-SCI')
+
+  const insertIntercept = db.prepare('INSERT INTO redzone_intercepts (channel, subject, captured_at, classification) VALUES (?, ?, ?, ?)')
+  insertIntercept.run('SIGINT', 'Baltic relay, channel 14', '2026-12-04T22:11:00Z', 'SECRET')
+  insertIntercept.run('SIGINT', 'Domestic relay, channel 03', '2026-12-05T04:52:00Z', 'CONFIDENTIAL')
+  insertIntercept.run('HUMINT', 'PALE-1 debrief, audio', '2026-12-05T18:30:00Z', 'TOP SECRET')
+  insertIntercept.run('OSINT', 'Procurement portal scrape', '2026-12-06T01:05:00Z', 'UNCLASSIFIED')
 
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true })
   fs.mkdirSync(PRIVATE_DIR, { recursive: true })
