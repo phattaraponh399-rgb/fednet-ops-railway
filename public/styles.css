@@ -712,3 +712,28 @@ body {
 .live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-right: 6px; animation: pulse 1.8s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
 .mode-note { font-size: 11.5px; color: var(--muted); }
+
+.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.toolbar select, .toolbar input {
+  padding: 6px 9px;
+  border: 1px solid #d8e0e9;
+  border-radius: 7px;
+  font-family: var(--sans);
+  font-size: 12px;
+  background: #fff;
+  color: var(--ink);
+}
+.toolbar input { min-width: 240px; }
+.rule-scroll { max-height: 380px; overflow-y: auto; }
+.rule-scroll thead th { position: sticky; top: 0; background: #f7f9fb; z-index: 1; }
+.inline-field { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.inline-field select, .inline-field input {
+  padding: 5px 7px;
+  border: 1px solid #d8e0e9;
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-size: 12px;
+  background: #fff;
+}
+.inline-field input { width: 62px; }
+.row-off td { opacity: .45; }

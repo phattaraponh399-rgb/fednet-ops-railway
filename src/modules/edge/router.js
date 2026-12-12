@@ -56,6 +56,22 @@ router.post('/api/edge/mode', requireSecurity, (req, res) => {
   res.json({ ok: true, mode })
 })
 
+router.post('/api/edge/settings', requireSecurity, (req, res) => {
+  const body = req.body ?? {}
+  if (body.paranoia !== undefined) {
+    const paranoia = Number(body.paranoia)
+    if (![1, 2, 3, 4].includes(paranoia)) return res.status(400).json({ error: 'paranoia must be 1, 2, 3 or 4' })
+    setSetting('paranoia', paranoia)
+  }
+  if (body.threshold !== undefined) {
+    const threshold = Number(body.threshold)
+    if (!Number.isInteger(threshold) || threshold < 1 || threshold > 100) return res.status(400).json({ error: 'threshold must be between 1 and 100' })
+    setSetting('threshold', threshold)
+  }
+  const config = settings()
+  res.json({ ok: true, paranoia: Number(config.paranoia), threshold: Number(config.threshold) })
+})
+
 router.post('/api/edge/rate-limit', requireSecurity, (req, res) => {
   const limit = Number(req.body?.limit)
   const window = Number(req.body?.window)
@@ -136,6 +152,15 @@ router.patch('/api/edge/rules/:id', requireSecurity, (req, res) => {
     db.prepare('UPDATE edge_managed_rules SET action = ? WHERE id = ?').run(action, rule.id)
   }
   res.json({ rule: db.prepare('SELECT * FROM edge_managed_rules WHERE id = ?').get(rule.id) })
+})
+
+router.patch('/api/edge/groups/:key', requireSecurity, (req, res) => {
+  const key = String(req.params.key)
+  const rows = db.prepare('SELECT COUNT(*) AS n FROM edge_managed_rules WHERE group_key = ?').get(key).n
+  if (!rows) return res.status(404).json({ error: 'Rule group not found' })
+  const enabled = req.body?.enabled ? 1 : 0
+  db.prepare('UPDATE edge_managed_rules SET enabled = ? WHERE group_key = ?').run(enabled, key)
+  res.json({ ok: true, group: key, enabled: Boolean(enabled), rules: rows })
 })
 
 router.post('/api/edge/custom-rules', requireSecurity, (req, res) => {

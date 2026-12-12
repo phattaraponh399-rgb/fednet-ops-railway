@@ -117,9 +117,16 @@ the address lists are at **Security → IP access rules**.
 | --- | --- |
 | Mode | `off`, `monitor` (record only) or `block` (drop matched requests) |
 | IP access rules | allow / block / challenge per address or CIDR, checked before inspection |
-| Managed rules | CRS 3.3 style set: SQLi, XSS, traversal, RCE, scanner UA, protocol, bot |
+| Managed rules | 131 rules in 14 CRS 3.3 groups: protocol, scanner, LFI/RFI, RCE, PHP, Node, XSS, SQLi, session, Java, web shells |
+| Paranoia level | PL1 to PL4, the way the CRS ships: 63 rules at PL1, 131 at PL4 |
+| Anomaly scoring | every match adds its severity score; the request is dropped at the inbound threshold (5 by default) |
 | Custom rules | field + operator + value, action `log` or `block` |
 | Rate limit | 120 requests per 60 seconds per client address, configurable |
+
+The console shows the whole ruleset grouped the way the CRS groups it, with a
+toggle per group, a per-rule action, and the paranoia level and threshold as
+live settings. Detection is scored, not boolean: one critical rule (5) blocks on
+its own, two mediums (3+3) do, one medium does not.
 
 The mode defaults to `monitor`, which is how a WAF is deployed before anyone
 dares to enforce it: the request log fills up with `logged` verdicts and nothing

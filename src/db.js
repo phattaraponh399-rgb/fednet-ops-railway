@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flag, SERVICE_KEY, REDZONE_SEED_USER, REDZONE_SEED_PASSWORD } from './config.js'
-import { MANAGED_RULES } from './modules/edge/rules.js'
+import { MANAGED_RULES, RULE_GROUPS } from './modules/edge/rules.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const EVIDENCE_DIR = path.join(root, 'data', 'evidence')
@@ -164,11 +164,14 @@ CREATE TABLE edge_ip_rules (
 CREATE TABLE edge_managed_rules (
   id INTEGER PRIMARY KEY,
   key TEXT NOT NULL UNIQUE,
+  group_key TEXT,
   name TEXT NOT NULL,
   category TEXT NOT NULL,
   severity TEXT NOT NULL,
   action TEXT NOT NULL DEFAULT 'block',
-  enabled INTEGER NOT NULL DEFAULT 1
+  enabled INTEGER NOT NULL DEFAULT 1,
+  paranoia INTEGER NOT NULL DEFAULT 1,
+  score INTEGER NOT NULL DEFAULT 3
 );
 CREATE TABLE edge_custom_rules (
   id INTEGER PRIMARY KEY,
@@ -194,7 +197,9 @@ CREATE TABLE edge_events (
   status INTEGER,
   ua TEXT,
   ray TEXT,
-  mode TEXT
+  mode TEXT,
+  score INTEGER DEFAULT 0,
+  rule_count INTEGER DEFAULT 0
 );
 CREATE TABLE edge_settings (
   key TEXT PRIMARY KEY,
@@ -313,8 +318,6 @@ export function seed () {
 
   insertUser.run('security@fednet.gov', 'security123', 'T. Adeyemi', 'SECURITY', 'SECRET', 'HQ Security', 'HQ-DIR')
 
-  const insertManaged = db.prepare('INSERT INTO edge_managed_rules (key, name, category, severity, action, enabled) VALUES (?, ?, ?, ?, ?, ?)')
-  for (const rule of MANAGED_RULES) insertManaged.run(rule.key, rule.name, rule.category, rule.severity, rule.action, 1)
 
   const insertIpRule = db.prepare('INSERT INTO edge_ip_rules (cidr, action, note, created_by, created_at, hits) VALUES (?, ?, ?, ?, ?, 0)')
   insertIpRule.run('172.20.10.0/24', 'allow', 'HQ management network, building 2', 'security@fednet.gov', now())
@@ -329,6 +332,8 @@ export function seed () {
   insertSetting.run('mode', process.env.WAF_MODE ?? 'monitor')
   insertSetting.run('rate_limit', '120')
   insertSetting.run('rate_window', '60')
+  insertSetting.run('paranoia', '1')
+  insertSetting.run('threshold', '5')
 
   /* ------------------------------------------------------- library seed */
 
@@ -439,4 +444,46 @@ export function seed () {
     `Archive rotation sheet\nkey: VAULT-7F3A\n${flag('path-traversal')}\n`)
   fs.writeFileSync(path.join(PRIVATE_DIR, 'clearance-keys.txt'),
     `# Rotation sheet, do not leave the vault\nvault-code: VAULT-7F3A\n${flag('path-traversal')}\n`)
+
+  syncManagedRules()
+}
+
+const columns = (table) => db.prepare(`PRAGMA table_info(${table})`).all().map((column) => column.name)
+
+function ensureColumn (table, name, definition) {
+  if (!columns(table).includes(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`)
+}
+
+/**
+ * The ruleset ships with the release, so every boot reconciles the table with
+ * the definitions in the code and keeps the operator's enabled/action choices.
+ */
+export function syncManagedRules () {
+  ensureColumn('edge_managed_rules', 'group_key', 'TEXT')
+  ensureColumn('edge_managed_rules', 'paranoia', 'INTEGER NOT NULL DEFAULT 1')
+  ensureColumn('edge_managed_rules', 'score', 'INTEGER NOT NULL DEFAULT 3')
+  ensureColumn('edge_events', 'score', 'INTEGER DEFAULT 0')
+  ensureColumn('edge_events', 'rule_count', 'INTEGER DEFAULT 0')
+
+  const categories = new Map(RULE_GROUPS.map((group) => [group.key, group.category]))
+  const previous = new Map(db.prepare('SELECT * FROM edge_managed_rules').all().map((row) => [row.key, row]))
+  db.prepare('DELETE FROM edge_managed_rules').run()
+
+  const insert = db.prepare(`INSERT INTO edge_managed_rules
+    (key, group_key, name, category, severity, action, enabled, paranoia, score)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+  for (const rule of MANAGED_RULES) {
+    const before = previous.get(rule.key)
+    insert.run(
+      rule.key,
+      rule.group,
+      rule.name,
+      categories.get(rule.group) ?? 'Custom',
+      rule.severity,
+      before?.action ?? rule.action,
+      before ? before.enabled : 1,
+      rule.paranoia,
+      rule.score
+    )
+  }
 }

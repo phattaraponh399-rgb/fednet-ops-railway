@@ -684,14 +684,54 @@ async function loadEdge (silent = false) {
       <td class="num muted">${esc(row.status ?? '')}</td>
     </tr>`).join('')
 
-  $('edge-managed-rows').innerHTML = rules.data.managed.map((rule) => `
+  state.edgeRules = rules.data.managed
+  state.edgeGroups = data.groups
+  state.edgeParanoia = data.paranoia
+  $('edge-rules-meta').textContent = `${data.totalRules} rules · ${data.activeRules} active at PL${data.paranoia}`
+  $('edge-paranoia').value = String(data.paranoia)
+  $('edge-threshold').value = String(data.threshold)
+
+  $('edge-group-rows').innerHTML = data.groups.map((group) => `
     <tr>
+      <td class="rule-id">${esc(group.key)}</td>
+      <td>${esc(group.name)}</td>
+      <td class="num">${esc(group.rules)}</td>
+      <td class="num">${esc(group.active)}</td>
+      <td class="num">${esc(group.hits)}</td>
+      <td>
+        <label class="switch"><input type="checkbox" data-group-toggle="${esc(group.key)}"${group.enabled > 0 ? ' checked' : ''}><span></span></label>
+      </td>
+    </tr>`).join('')
+
+  const filter = $('edge-rule-filter')
+  if (filter.options.length <= 1) {
+    filter.innerHTML = '<option value="">All groups</option>' + data.groups
+      .map((group) => `<option value="${esc(group.key)}">${esc(group.key)} · ${esc(group.name)}</option>`).join('')
+  }
+
+  if (!silent) renderEdgeRules()
+}
+
+function renderEdgeRules () {
+  const rules = state.edgeRules ?? []
+  const group = $('edge-rule-filter').value
+  const query = $('edge-rule-search').value.trim().toLowerCase()
+  const shown = rules.filter((rule) =>
+    (!group || rule.group_key === group) &&
+    (!query || rule.key.toLowerCase().includes(query) || rule.name.toLowerCase().includes(query))
+  )
+  $('edge-rule-count').textContent = `${shown.length} of ${rules.length} shown`
+  $('edge-managed-rows').innerHTML = shown.map((rule) => {
+    const off = !rule.enabled || rule.paranoia > (state.edgeParanoia ?? 1)
+    return `
+    <tr${off ? ' class="row-off"' : ''}>
       <td class="rule-id">${esc(rule.key)}</td>
       <td>${esc(rule.name)}</td>
-      <td class="muted">${esc(rule.category)}</td>
+      <td class="muted">${esc(rule.paranoia)}</td>
       <td><span class="pill pill-${SEVERITY_PILL[rule.severity] ?? 'plain'}">${esc(rule.severity)}</span></td>
+      <td class="num">${esc(rule.score)}</td>
       <td>
-        <select class="mono" data-rule-action="${rule.id}" style="padding:4px 6px;border:1px solid #d8e0e9;border-radius:6px;font-size:11.5px">
+        <select data-rule-action="${rule.id}" style="padding:4px 6px;border:1px solid #d8e0e9;border-radius:6px;font-size:11.5px">
           <option value="log"${rule.action === 'log' ? ' selected' : ''}>log</option>
           <option value="block"${rule.action === 'block' ? ' selected' : ''}>block</option>
         </select>
@@ -699,15 +739,8 @@ async function loadEdge (silent = false) {
       <td>
         <label class="switch"><input type="checkbox" data-rule-toggle="${rule.id}"${rule.enabled ? ' checked' : ''}><span></span></label>
       </td>
-    </tr>`).join('')
-
-  $('edge-custom-rows').innerHTML = rules.data.custom.map((rule) => `
-    <tr>
-      <td>${esc(rule.name)}</td>
-      <td class="mono-cell">${esc(rule.field)} ${esc(rule.operator)} ${esc(rule.value)}</td>
-      <td>${pill(rule.action)}</td>
-      <td><button class="btn btn-sm btn-danger" data-custom-delete="${rule.id}">×</button></td>
-    </tr>`).join('') || '<tr><td colspan="4" class="empty">No custom rules.</td></tr>'
+    </tr>`
+  }).join('') || '<tr><td colspan="7" class="empty">No rule matches this filter.</td></tr>'
 }
 
 async function loadIpRules () {
@@ -1073,7 +1106,7 @@ function bind () {
     if (!button) return
     const { status, data } = await api('/api/edge/mode', { method: 'POST', body: { mode: button.dataset.mode } })
     consoleFor('edge-out').write(status, data)
-    if (status === 200) await loadEdge(true)
+    if (status === 200) await loadEdge()
   })
 
   $('edge-custom-form').addEventListener('submit', async (event) => {
@@ -1093,13 +1126,35 @@ function bind () {
     if (status < 300) await loadEdge(true)
   })
 
+  $('edge-rule-filter').addEventListener('change', renderEdgeRules)
+  $('edge-rule-search').addEventListener('input', renderEdgeRules)
+
+  $('edge-settings-save').addEventListener('click', async () => {
+    const { status, data } = await api('/api/edge/settings', {
+      method: 'POST',
+      body: { paranoia: Number($('edge-paranoia').value), threshold: Number($('edge-threshold').value) }
+    })
+    consoleFor('edge-out').write(status, data)
+    if (status === 200) await loadEdge()
+  })
+
   document.addEventListener('change', async (event) => {
+    const group = event.target.closest('[data-group-toggle]')
+    if (group) {
+      const { status, data } = await api(`/api/edge/groups/${encodeURIComponent(group.dataset.groupToggle)}`, {
+        method: 'PATCH', body: { enabled: group.checked }
+      })
+      consoleFor('edge-out').write(status, data)
+      if (status < 300) await loadEdge()
+      return
+    }
     const toggle = event.target.closest('[data-rule-toggle]')
     if (toggle) {
       const { status, data } = await api(`/api/edge/rules/${toggle.dataset.ruleToggle}`, {
         method: 'PATCH', body: { enabled: toggle.checked }
       })
       consoleFor('edge-out').write(status, data)
+      if (status < 300) await loadEdge()
       return
     }
     const action = event.target.closest('[data-rule-action]')

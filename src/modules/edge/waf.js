@@ -2,7 +2,7 @@ import crypto from 'node:crypto'
 
 import { db } from '../../db.js'
 import { securityLevel } from '../../levels.js'
-import { MANAGED_RULES, RATE_RULE, RULESET } from './rules.js'
+import { MANAGED_RULES, RATE_RULE, RULE_GROUPS, RULESET, matcher } from './rules.js'
 
 /**
  * The edge.
@@ -128,32 +128,33 @@ const normalise = (value) => {
   return text.toLowerCase()
 }
 
-function requestText (req) {
-  const parts = [req.path, req.originalUrl, JSON.stringify(req.body ?? {}), JSON.stringify(req.query ?? {})]
-  return normalise(parts.join(' '))
+const scopeCache = new WeakMap()
+
+function scopeText (scope, req) {
+  let bag = scopeCache.get(req)
+  if (!bag) { bag = {}; scopeCache.set(req, bag) }
+  if (bag[scope] !== undefined) return bag[scope]
+
+  const body = JSON.stringify(req.body ?? {})
+  const headers = JSON.stringify(req.headers ?? {})
+  const ua = String(req.headers['user-agent'] ?? '')
+
+  let text
+  if (scope === 'ua') text = normalise(ua)
+  else if (scope === 'method') text = normalise(req.method)
+  else if (scope === 'url') text = normalise(`${req.path} ${req.originalUrl}`)
+  else if (scope === 'body') text = normalise(body)
+  else if (scope === 'headers') text = normalise(headers)
+  else text = normalise(`${req.path} ${req.originalUrl} ${body} ${ua} ${headers}`)
+
+  bag[scope] = text
+  return text
 }
 
-export function evaluate (req) {
-  const text = requestText(req)
-  const managed = db.prepare('SELECT * FROM edge_managed_rules WHERE enabled = 1 ORDER BY id').all()
-  const known = new Map(MANAGED_RULES.map((rule) => [rule.key, rule]))
-
-  for (const row of managed) {
-    const definition = known.get(row.key)
-    if (!definition) continue
-    if (definition.test(text, req)) {
-      return {
-        key: row.key,
-        name: row.name,
-        category: row.category,
-        severity: row.severity,
-        action: row.action
-      }
-    }
-  }
-
-  const custom = db.prepare('SELECT * FROM edge_custom_rules WHERE enabled = 1 ORDER BY id').all()
-  for (const rule of custom) {
+/** Custom rules run after the managed set and carry a blocking score. */
+function evaluateCustom (req) {
+  const rules = db.prepare('SELECT * FROM edge_custom_rules WHERE enabled = 1 ORDER BY id').all()
+  for (const rule of rules) {
     const haystack = String(
       rule.field === 'ua' ? (req.headers['user-agent'] ?? '')
         : rule.field === 'ip' ? clientIp(req)
@@ -170,16 +171,48 @@ export function evaluate (req) {
     } else hit = haystack.includes(needle)
 
     if (hit) {
-      return {
-        key: `CUS-${rule.id}`,
-        name: rule.name,
-        category: 'Custom',
-        severity: 'medium',
-        action: rule.action
-      }
+      return { key: `CUS-${rule.id}`, name: rule.name, category: 'Custom', severity: 'medium', score: 5, action: rule.action }
     }
   }
   return null
+}
+
+/**
+ * Anomaly scoring, the way the CRS does it: every matched rule adds its
+ * severity score, and the request is only blocked once the total crosses the
+ * inbound threshold. One critical rule is enough; two mediums are not.
+ */
+export function evaluate (req) {
+  const config = settings()
+  const paranoia = Number(config.paranoia) || 1
+  const rows = db.prepare('SELECT * FROM edge_managed_rules WHERE enabled = 1 AND paranoia <= ? ORDER BY paranoia, id').all(paranoia)
+  const known = new Map(MANAGED_RULES.map((rule) => [rule.key, rule]))
+
+  const hits = []
+  let score = 0
+
+  for (const row of rows) {
+    const definition = known.get(row.key)
+    if (!definition) continue
+    if (!matcher(definition).test(scopeText(definition.scope, req))) continue
+    hits.push({
+      key: row.key,
+      name: row.name,
+      category: row.category,
+      severity: row.severity,
+      score: definition.score,
+      action: row.action
+    })
+    score += definition.score
+  }
+
+  const custom = evaluateCustom(req)
+  if (custom) {
+    hits.push(custom)
+    score += custom.score
+  }
+
+  return { hits, score, custom, paranoia }
 }
 
 /* ---------------------------------------------------------------- events */
@@ -187,8 +220,8 @@ export function evaluate (req) {
 export function record (req, entry) {
   const config = settings()
   db.prepare(`INSERT INTO edge_events
-    (at, ip, method, path, rule_key, rule_name, category, action, verdict, status, ua, ray, mode)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    (at, ip, method, path, rule_key, rule_name, category, action, verdict, status, ua, ray, mode, score, rule_count)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
     new Date().toISOString(),
     entry.ip ?? clientIp(req),
     req.method,
@@ -201,7 +234,9 @@ export function record (req, entry) {
     entry.status ?? null,
     String(req.headers['user-agent'] ?? '').slice(0, 200),
     entry.ray ?? null,
-    config.mode
+    config.mode,
+    entry.score ?? 0,
+    entry.rule_count ?? 0
   )
   const count = db.prepare('SELECT COUNT(*) AS n FROM edge_events').get().n
   if (count > EVENT_CAP) {
@@ -348,11 +383,27 @@ export function waf (req, res, next) {
     return next()
   }
 
-  const hit = evaluate(req)
-  if (hit) {
-    const blocked = config.mode === 'block' && hit.action === 'block'
-    record(req, { ip, key: hit.key, name: hit.name, category: hit.category, action: hit.action, verdict: blocked ? 'blocked' : 'logged', status: blocked ? 403 : 200, ray })
-    if (blocked) return deny(req, res, hit, ip, ray)
+  const verdict = evaluate(req)
+  if (verdict.hits.length) {
+    const threshold = Number(config.threshold) || RULESET.threshold
+    const top = verdict.hits.reduce((best, hit) => (hit.score > best.score ? hit : best), verdict.hits[0])
+    const blocked = config.mode === 'block' && (verdict.score >= threshold || verdict.custom?.action === 'block')
+    record(req, {
+      ip,
+      key: top.key,
+      name: top.name,
+      category: top.category,
+      action: blocked ? 'block' : 'log',
+      verdict: blocked ? 'blocked' : 'logged',
+      status: blocked ? 403 : 200,
+      ray,
+      score: verdict.score,
+      rule_count: verdict.hits.length
+    })
+    if (blocked) {
+      const extra = verdict.hits.length > 1 ? ` +${verdict.hits.length - 1} more` : ''
+      return deny(req, res, { key: top.key, name: `${top.name}${extra}`, category: top.category }, ip, ray)
+    }
     return next()
   }
 
@@ -408,10 +459,36 @@ export function stats () {
     })
   }
 
+  const paranoia = Number(config.paranoia) || 1
+  const groupRows = db.prepare(`SELECT group_key, COUNT(*) AS rules,
+      SUM(enabled) AS enabled,
+      SUM(CASE WHEN paranoia <= ? THEN 1 ELSE 0 END) AS active
+    FROM edge_managed_rules GROUP BY group_key ORDER BY group_key`).all(paranoia)
+
+  const ruleGroup = new Map(db.prepare('SELECT key, group_key FROM edge_managed_rules').all().map((row) => [row.key, row.group_key]))
+  const groupHits = new Map()
+  for (const row of db.prepare('SELECT rule_key, COUNT(*) AS n FROM edge_events WHERE rule_key IS NOT NULL GROUP BY rule_key').all()) {
+    const group = ruleGroup.get(row.rule_key)
+    if (group) groupHits.set(group, (groupHits.get(group) ?? 0) + row.n)
+  }
+
   return {
     mode: config.mode,
     rateLimit: Number(config.rate_limit),
     rateWindow: Number(config.rate_window),
+    paranoia,
+    threshold: Number(config.threshold) || RULESET.threshold,
+    totalRules: db.prepare('SELECT COUNT(*) AS n FROM edge_managed_rules').get().n,
+    activeRules: db.prepare('SELECT COUNT(*) AS n FROM edge_managed_rules WHERE enabled = 1 AND paranoia <= ?').get(paranoia).n,
+    groups: groupRows.map((row) => ({
+      key: row.group_key,
+      name: RULE_GROUPS.find((group) => group.key === row.group_key)?.name ?? row.group_key,
+      category: RULE_GROUPS.find((group) => group.key === row.group_key)?.category ?? 'Custom',
+      rules: row.rules,
+      enabled: row.enabled,
+      active: row.active,
+      hits: groupHits.get(row.group_key) ?? 0
+    })),
     ruleset: RULESET,
     counters: {
       requests: events,
