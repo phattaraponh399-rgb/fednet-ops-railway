@@ -2,10 +2,10 @@
 
 A fictional US federal portal: an **FBI field case console** (cases, evidence, vault), a **CIA analyst workspace** (compartmented reports, the ARIA assistant) and an **operations desk** (unit budgets, mission plans, personnel files, compartmented units). It is deliberately vulnerable, but the vulnerabilities are not a pile of bugs glued onto a demo. Each one is the natural consequence of a feature in the module where it lives, and each one is a mistake that developers and AI code generators actually make in 2026.
 
-Eighteen challenges, eighteen modules, eighteen plausible commits.
+Nineteen challenges, nineteen modules, nineteen plausible commits.
 
 ```
-low 18/18 · medium 18/18 · high 18/18 · impossible 0/18
+low 19/19 · medium 19/19 · high 19/19 · impossible 0/19
 ```
 
 > ⚠️ Intentionally vulnerable and publicly deployable. Use a throwaway Railway project, never put real data in it, delete it when you are done. Every person, case and document in here is invented.
@@ -69,6 +69,7 @@ Optional repository **variables**: `RAILWAY_SERVICE`, `RAILWAY_URL` (used to ver
 | `analyst@cia.gov` | `analyst123` | ANALYST | SECRET |
 | `director@fednet.gov` | `director123` | DIRECTOR | TS-SCI |
 | `hr@fednet.gov` | `hr123` | HR | SECRET |
+| `security@fednet.gov` | `security123` | SECURITY | SECRET |
 
 The Red Zone enclave has its own accounts. There is no bureau account for it on
 purpose: the way in is the credential that leaked into a handover note, which is
@@ -78,7 +79,7 @@ Start as the field agent. Everything on the scoreboard is reachable from that on
 
 ---
 
-## The eighteen challenges
+## The nineteen challenges
 
 | # | Challenge | Module | Class | ★ |
 | --- | --- | --- | --- | --- |
@@ -100,10 +101,37 @@ Start as the field agent. Everything on the scoreboard is reachable from that on
 | 16 | Compartment Roster Self-Enrolment | ops / compartments | Broken Access Control | 4 |
 | 17 | Credential in a Downloaded Document | records / library | Sensitive Data Exposure | 3 |
 | 18 | Red Zone Pivot | red zone / enclave | Broken Access Control | 4 |
+| 19 | Edge Allowlist Spoofing | edge / WAF | Broken Access Control | 4 |
 
 Scoreboard: `GET /api/challenges`. Progress is server-side and global, like Juice Shop.
 
 ---
+
+## The edge
+
+Every request passes the IP access rules, the rate limiter and the managed rule
+set before it reaches a route. The console is at **Security → Edge security**;
+the address lists are at **Security → IP access rules**.
+
+| Piece | What it does |
+| --- | --- |
+| Mode | `off`, `monitor` (record only) or `block` (drop matched requests) |
+| IP access rules | allow / block / challenge per address or CIDR, checked before inspection |
+| Managed rules | CRS 3.3 style set: SQLi, XSS, traversal, RCE, scanner UA, protocol, bot |
+| Custom rules | field + operator + value, action `log` or `block` |
+| Rate limit | 120 requests per 60 seconds per client address, configurable |
+
+The mode defaults to `monitor`, which is how a WAF is deployed before anyone
+dares to enforce it: the request log fills up with `logged` verdicts and nothing
+breaks. Switch to `block` in the console, or start the container with
+`WAF_MODE=block`. The attack suite expects `monitor`; in `block` mode the edge
+drops the payloads the suite sends, which is the point of the mode.
+
+An `allow` rule takes an address out of inspection entirely, which is the
+behaviour the last challenge abuses: the allowlist is matched against an address
+the caller reports. The management API at `/api/edge/internal` is published only
+to allowlisted networks, and it is the proof surface for that challenge.
+
 
 ## Security levels (DVWA style)
 
@@ -122,7 +150,7 @@ curl -s -X POST $SHOP/api/security-level -H 'Content-Type: application/json' \
 | `high` | a real control exists, and it is bypassable |
 | `impossible` | the module is actually safe |
 
-Every level has a working bypass except `impossible`, which is the point: `scripts/attack.sh` runs the whole suite with the level-appropriate payload and must end 18/18 at low, medium and high, and 0/18 at impossible. `HARDENED=1` is kept as an alias for `SECURITY_LEVEL=impossible`.
+Every level has a working bypass except `impossible`, which is the point: `scripts/attack.sh` runs the whole suite with the level-appropriate payload and must end 19/19 at low, medium and high, and 0/19 at impossible. `HARDENED=1` is kept as an alias for `SECURITY_LEVEL=impossible`.
 
 Adding or changing a module? Read **[AGENTS.md](AGENTS.md)** first. It is the contract every new module and vulnerability has to satisfy.
 
@@ -136,7 +164,7 @@ LEVEL=low BASE=http://127.0.0.1:3000 bash scripts/attack.sh      # terminal 2
 LEVEL=high BASE=http://127.0.0.1:3000 bash scripts/attack.sh     # restart the app between levels
 ```
 
-The script fires all eighteen exploits with curl, asserts the matching flag comes back, and checks the scoreboard. Each level needs a fresh process because the attacks change passwords and clearance.
+The script fires all nineteen exploits with curl, asserts the matching flag comes back, and checks the scoreboard. Each level needs a fresh process because the attacks change passwords and clearance.
 
 ---
 
@@ -171,6 +199,7 @@ src/modules/personnel.js personnel roster and file projection
 src/modules/units.js   compartmented units and rosters
 src/modules/library.js  document library (metadata, files, share links)
 src/modules/redzone.js  the separate 2019 enclave and its operator console
+src/modules/edge/       firewall and WAF: rules, engine, console API
 src/aria.js            deterministic analyst assistant (no model server needed)
 public/                the SPA, including the key that should not be there
 scripts/attack.sh      the exploit suite and the negative control

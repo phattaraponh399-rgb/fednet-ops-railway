@@ -674,3 +674,41 @@ body {
   .topbar { padding: 10px 16px; }
   .search { max-width: none; }
 }
+
+/* ------------------------------------------------------------ edge / waf */
+
+.segmented { display: inline-flex; padding: 3px; background: #eef2f6; border-radius: 9px; gap: 2px; }
+.segmented button {
+  border: 0;
+  background: none;
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: #5c6b7d;
+  cursor: pointer;
+}
+.segmented button:hover { color: var(--ink); }
+.segmented button.active { background: #fff; color: var(--brand-ink); box-shadow: var(--shadow-sm); }
+.segmented button[data-mode="block"].active { color: var(--crit); }
+.segmented button[data-mode="monitor"].active { color: var(--warn); }
+
+.switch { position: relative; display: inline-flex; width: 34px; height: 20px; flex: 0 0 34px; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch span { position: absolute; inset: 0; background: #d8e0e9; border-radius: 999px; transition: background 150ms; cursor: pointer; }
+.switch span::before {
+  content: ''; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px;
+  background: #fff; border-radius: 50%; transition: transform 150ms;
+}
+.switch input:checked + span { background: var(--ok); }
+.switch input:checked + span::before { transform: translateX(14px); }
+.switch input:disabled + span { opacity: .5; cursor: not-allowed; }
+
+.rule-id { font-family: var(--mono); font-size: 11.5px; color: var(--brand-2); }
+.path-cell { font-family: var(--mono); font-size: 11.5px; color: #4d5c6e; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-table td { padding: 7px 14px; font-size: 12px; }
+.log-table th { padding: 7px 14px; }
+.live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-right: 6px; animation: pulse 1.8s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.mode-note { font-size: 11.5px; color: var(--muted); }

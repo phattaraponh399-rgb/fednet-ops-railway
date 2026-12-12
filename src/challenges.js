@@ -183,6 +183,16 @@ export const CHALLENGES = [
     derivesFrom: 'Juice Shop: Admin Registration (a second system repeats the first one mistake)',
     mistake: 'The enclave profile endpoint spreads the request body onto the operator row, so an analyst can make themselves an operator.',
     loot: 'Red Zone operator console'
+  },
+  {
+    key: 'waf-allowlist-spoof',
+    name: 'Edge Allowlist Spoofing',
+    module: 'Edge security / WAF',
+    category: 'Broken Access Control',
+    difficulty: 4,
+    derivesFrom: 'the classic X-Forwarded-For trust bug (CWE-348)',
+    mistake: 'The management allowlist is matched against a client-supplied address, and the guard compares the request path as a string while the router normalises it.',
+    loot: 'the edge management API'
   }
 ]
 

@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flag, SERVICE_KEY, REDZONE_SEED_USER, REDZONE_SEED_PASSWORD } from './config.js'
+import { MANAGED_RULES } from './modules/edge/rules.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const EVIDENCE_DIR = path.join(root, 'data', 'evidence')
@@ -151,6 +152,54 @@ CREATE TABLE redzone_intercepts (
   captured_at TEXT NOT NULL,
   classification TEXT NOT NULL
 );
+CREATE TABLE edge_ip_rules (
+  id INTEGER PRIMARY KEY,
+  cidr TEXT NOT NULL,
+  action TEXT NOT NULL,
+  note TEXT,
+  created_by TEXT,
+  created_at TEXT,
+  hits INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE edge_managed_rules (
+  id INTEGER PRIMARY KEY,
+  key TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  severity TEXT NOT NULL,
+  action TEXT NOT NULL DEFAULT 'block',
+  enabled INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE edge_custom_rules (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  field TEXT NOT NULL,
+  operator TEXT NOT NULL,
+  value TEXT NOT NULL,
+  action TEXT NOT NULL DEFAULT 'log',
+  enabled INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE edge_events (
+  id INTEGER PRIMARY KEY,
+  at TEXT NOT NULL,
+  ip TEXT NOT NULL,
+  method TEXT,
+  path TEXT,
+  rule_key TEXT,
+  rule_name TEXT,
+  category TEXT,
+  action TEXT,
+  verdict TEXT NOT NULL,
+  status INTEGER,
+  ua TEXT,
+  ray TEXT,
+  mode TEXT
+);
+CREATE TABLE edge_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 `)
 
 const now = () => new Date().toISOString()
@@ -259,6 +308,27 @@ export function seed () {
     'HR file. No counter-intelligence findings.', 'restricted', now())
   insertPerson.run('r.okafor@fednet.gov', 'R. Okafor', 'OPS-7', 'GS-11', 'CONFIDENTIAL', 'xxx-xx-6602',
     'Probationary period complete. No findings.', 'restricted', now())
+
+  /* ---------------------------------------------------------- edge seed */
+
+  insertUser.run('security@fednet.gov', 'security123', 'T. Adeyemi', 'SECURITY', 'SECRET', 'HQ Security', 'HQ-DIR')
+
+  const insertManaged = db.prepare('INSERT INTO edge_managed_rules (key, name, category, severity, action, enabled) VALUES (?, ?, ?, ?, ?, ?)')
+  for (const rule of MANAGED_RULES) insertManaged.run(rule.key, rule.name, rule.category, rule.severity, rule.action, 1)
+
+  const insertIpRule = db.prepare('INSERT INTO edge_ip_rules (cidr, action, note, created_by, created_at, hits) VALUES (?, ?, ?, ?, ?, 0)')
+  insertIpRule.run('172.20.10.0/24', 'allow', 'HQ management network, building 2', 'security@fednet.gov', now())
+  insertIpRule.run('198.51.100.0/24', 'block', 'Scanner range, abuse report 2026-11-14', 'security@fednet.gov', now())
+  insertIpRule.run('203.0.113.45', 'challenge', 'Flagged by threat intel, 2026-11-30', 'security@fednet.gov', now())
+
+  const insertCustom = db.prepare('INSERT INTO edge_custom_rules (name, field, operator, value, action, enabled, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)')
+  insertCustom.run('Director panel is internal only', 'path', 'starts_with', '/api/admin', 'block', now())
+  insertCustom.run('Watch every export', 'path', 'contains', 'export', 'log', now())
+
+  const insertSetting = db.prepare('INSERT INTO edge_settings (key, value) VALUES (?, ?)')
+  insertSetting.run('mode', process.env.WAF_MODE ?? 'monitor')
+  insertSetting.run('rate_limit', '120')
+  insertSetting.run('rate_window', '60')
 
   /* ------------------------------------------------------- library seed */
 

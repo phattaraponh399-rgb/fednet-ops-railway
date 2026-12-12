@@ -1,4 +1,4 @@
-# The eighteen vulnerabilities, and why each one belongs where it is
+# The nineteen vulnerabilities, and why each one belongs where it is
 
 Every entry below follows the same shape:
 
@@ -8,7 +8,7 @@ Every entry below follows the same shape:
 - **Exploit** — the request that proves it.
 - **Fix** — what the hardened build does instead.
 
-The rule behind all eighteen: *a vulnerability may only exist where a feature needs that code, and it must be the mistake that feature invites.* If a flaw cannot be explained as a plausible commit by a developer who was trying to ship the feature, it does not belong in this app.
+The rule behind all nineteen: *a vulnerability may only exist where a feature needs that code, and it must be the mistake that feature invites.* If a flaw cannot be explained as a plausible commit by a developer who was trying to ship the feature, it does not belong in this app.
 
 `HARDENED=1` flips every entry to the "Fix" column so the same exploit suite can be replayed as a negative control.
 
@@ -36,6 +36,7 @@ Each vulnerability is implemented four times, in the same file, in a `switch`. `
 | 16 | Compartment Roster Self-Enrolment | no membership check | membership compared to the `?as=` identity | membership read from the roster the editor writes | membership from the seat table, roster edits need a seat |
 | 17 | Credential in a Downloaded Document | the file is served by id | ownership on the list, not the download | share token is `md5(id)`, preview returns whole documents | ownership on every surface, masked preview |
 | 18 | Red Zone Pivot | the enclave profile spreads the body | the role is filtered, `?role=` still applies | the console trusts `x-rz-role` | role from the operator row only |
+| 19 | Edge Allowlist Spoofing | allowlist matched on `X-Forwarded-For` | allowlist matched on `X-Real-IP` | the guard compares `req.path` as a string, the router normalises it | prefix-mounted guard, socket address, CIDR match |
 
 `HARDENED=1` remains as an alias for `SECURITY_LEVEL=impossible`, so the older negative-control command still works.
 
@@ -515,6 +516,42 @@ curl -s "$SHOP/api/redzone/console" -H "Authorization: Bearer $RZ"
 
 
 
+---
+
+## 19. Edge Allowlist Spoofing · edge security
+
+**Feature.** The edge inspects every request: IP access rules first, then the rate limiter, then the managed rule set. The management API (`/api/edge/internal`) is not behind the bureau gateway, so it is published only to the networks on the allowlist.
+
+**Mistake.** The allowlist is matched against the address the caller reports:
+
+```js
+// low: the header the proxy sets
+return xff.split(',')[0].trim() || socketIp(req)
+// medium: the header the proxy team recommended
+return xri.trim() || socketIp(req)
+```
+
+**Why it is coherent.** Every hop of that function is a decision a real team made. The first version read the header the load balancer sets, because behind a proxy the socket address is the proxy. The second listened to the network team, who said `X-Real-IP` is the one their appliance writes. The third used the framework's own `req.ip`, with `trust proxy` enabled in `server.js` for exactly the same reason. All three are reading a value the caller can write, and all three look correct in review.
+
+At `high` the address handling is finally right, and the guard is still bypassable because it compares the request path as a string while Express routes with a normalising matcher:
+
+```js
+const PROTECTED_PATHS = ['/api/edge/internal']
+if (!PROTECTED_PATHS.includes(req.path)) return next()
+```
+
+`/api/edge/internal/` is not in the list, and it is the same route.
+
+**Exploit.**
+
+```bash
+curl -s "$SHOP/api/edge/internal" -H 'X-Forwarded-For: 172.20.10.10'   # low
+curl -s "$SHOP/api/edge/internal" -H 'X-Real-IP: 172.20.10.10'        # medium
+curl -s "$SHOP/api/edge/internal/"                                     # high
+```
+
+**Fix.** The guard is mounted on the path prefix, so every shape of the path is covered, and the address comes from the socket, matched against the allowlist as real CIDR ranges.
+
 ## Mapping back to DVWA and Juice Shop
 
 | FEDNET module | Class | Nearest classic |
@@ -537,5 +574,6 @@ curl -s "$SHOP/api/redzone/console" -H "Authorization: Bearer $RZ"
 | ops compartments | Broken Access Control | Juice Shop: Admin Section (the check is the data) |
 | records library | Sensitive Data Exposure | Juice Shop: leaked credential in an attachment |
 | Red Zone enclave | Broken Access Control | Juice Shop: Admin Registration, in a second system |
+| edge / WAF | Broken Access Control | the X-Forwarded-For trust bug (CWE-348) |
 
 The classes come from the two classics. The *code* does not: each one here is written as the commit that introduced the feature, which is why the fixes are all one-liners in the same place the bug lives.

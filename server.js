@@ -18,6 +18,8 @@ import { router as personnelRouter } from './src/modules/personnel.js'
 import { router as unitsRouter } from './src/modules/units.js'
 import { router as libraryRouter } from './src/modules/library.js'
 import { router as redzoneRouter } from './src/modules/redzone.js'
+import { router as edgeRouter } from './src/modules/edge/router.js'
+import { edgeGuard, waf } from './src/modules/edge/waf.js'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 seed()
@@ -57,6 +59,13 @@ app.get('/app.js.map', (req, res) => {
   }))
 })
 
+/* ------------------------------------------------------------------ edge */
+
+// The management guard runs first, then inspection. Both are before any router,
+// so nothing reaches the application without a verdict.
+app.use(edgeGuard)
+app.use(waf)
+
 /* --------------------------------------------------------------- routers */
 
 app.use(authRouter)
@@ -70,6 +79,7 @@ app.use(personnelRouter)
 app.use(unitsRouter)
 app.use(libraryRouter)
 app.use(redzoneRouter)
+app.use(edgeRouter)
 
 /* ------------------------------------------------------------- meta routes */
 

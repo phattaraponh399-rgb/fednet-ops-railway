@@ -131,6 +131,16 @@
         Red Zone
       </button>
 
+      <p class="nav-group">Security</p>
+      <button class="nav-item" data-page="edge">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 3.6v4.6c0 3-2.1 5.3-5 6.4-2.9-1.1-5-3.4-5-6.4V3.6z"/><path d="M6 8l1.5 1.5L10.5 6.5"/></svg>
+        Edge security
+      </button>
+      <button class="nav-item" data-page="ipaccess">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="1.6"/><circle cx="12" cy="4" r="1.6"/><circle cx="8" cy="12" r="1.6"/><path d="M5.4 4h5.2M4.8 5.4 7.3 10.7M11.2 5.4 8.7 10.7"/></svg>
+        IP access rules
+      </button>
+
       <p class="nav-group">Administration</p>
       <button class="nav-item" data-page="admin">
         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1"/></svg>
@@ -914,6 +924,236 @@
             <tbody id="rz-rows"></tbody>
           </table>
           <div class="rz-body" id="rz-release-wrap"></div>
+        </div>
+      </section>
+
+
+      <!-- ----------------------------------------------------------- edge -->
+      <section class="page hidden" data-page="edge">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Security / Edge</p>
+            <h1>Edge security</h1>
+            <p class="sub">Firewall and web application firewall for the bureau portal. Every request is matched against the IP access rules, the rate limiter and the managed rule set.</p>
+          </div>
+          <div class="actions">
+            <div class="segmented" id="edge-mode">
+              <button data-mode="off">Off</button>
+              <button data-mode="monitor">Monitor</button>
+              <button data-mode="block">Block</button>
+            </div>
+            <button class="btn" id="edge-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">Requests inspected</span>
+              <span class="kpi-icon"><svg viewBox="0 0 16 16"><path d="M2 8h3l2-4 2 8 2-4h3"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-edge-requests">—</div>
+            <div class="kpi-sub">since this instance started</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">Blocked</span>
+              <span class="kpi-icon"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8 11.8 4.2"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-edge-blocked">—</div>
+            <div class="kpi-sub">dropped before the application</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">Flagged</span>
+              <span class="kpi-icon"><svg viewBox="0 0 16 16"><path d="M4 13V3l7 2.5L4 8"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-edge-logged">—</div>
+            <div class="kpi-sub">matched a rule, monitor mode</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">Allowlisted</span>
+              <span class="kpi-icon"><svg viewBox="0 0 16 16"><path d="M3 8.5 6 11.5 13 4.5"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-edge-allowlisted">—</div>
+            <div class="kpi-sub">trusted networks, not inspected</div>
+          </div>
+        </div>
+
+        <div class="grid-2 section-gap">
+          <div class="card">
+            <div class="card-head">
+              <h2>Traffic, last 60 minutes</h2>
+              <span class="card-meta" id="edge-ruleset">CRS 3.3</span>
+            </div>
+            <div class="card-body">
+              <div id="chart-edge"></div>
+              <div class="chart-legend">
+                <span><i class="dot" style="background:#1f4a72"></i> Allowed</span>
+                <span><i class="dot" style="background:#c3d3e3"></i> Flagged</span>
+                <span><i class="dot" style="background:#b3261e"></i> Blocked</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Top rules</h2><span class="card-meta">by matches</span></div>
+            <table class="table table-compact">
+              <thead><tr><th>Rule</th><th style="width:110px">Category</th><th style="width:70px" class="num">Hits</th><th style="width:80px">Action</th></tr></thead>
+              <tbody id="edge-top-rules"></tbody>
+            </table>
+            <div class="card-foot"><span class="muted">Managed by the security desk</span><span class="mode-note" id="edge-mode-note"></span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Request log</h2>
+            <span class="card-meta"><span class="live-dot"></span><span id="edge-log-meta">live</span></span>
+          </div>
+          <table class="table log-table">
+            <thead>
+              <tr>
+                <th style="width:90px">Time</th>
+                <th style="width:130px">Client IP</th>
+                <th style="width:60px">Method</th>
+                <th>Path</th>
+                <th style="width:120px">Rule</th>
+                <th style="width:100px">Verdict</th>
+                <th style="width:60px" class="num">Status</th>
+              </tr>
+            </thead>
+            <tbody id="edge-log"></tbody>
+          </table>
+          <div class="empty" id="edge-log-empty">No requests inspected yet. Reload a page to generate traffic.</div>
+        </div>
+
+        <div class="grid-2 section-gap">
+          <div class="card">
+            <div class="card-head"><h2>Top client addresses</h2><span class="card-meta">by request count</span></div>
+            <table class="table table-compact">
+              <thead><tr><th>Address</th><th class="num">Requests</th><th class="num">Blocked</th></tr></thead>
+              <tbody id="edge-top-ips"></tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Custom rules</h2><span class="card-meta">evaluated after managed rules</span></div>
+            <table class="table table-compact">
+              <thead><tr><th>Name</th><th style="width:150px">Match</th><th style="width:70px">Action</th><th style="width:50px"></th></tr></thead>
+              <tbody id="edge-custom-rows"></tbody>
+            </table>
+            <div class="card-body" style="border-top:1px solid var(--line-2)">
+              <form id="edge-custom-form" class="form form-inline">
+                <label class="field field-grow"><span>Name</span><input name="name" value="Block the archive export" /></label>
+                <label class="field"><span>Field</span>
+                  <select name="field"><option value="path">path</option><option value="ua">user agent</option><option value="ip">client ip</option><option value="method">method</option><option value="body">body</option></select>
+                </label>
+                <label class="field"><span>Operator</span>
+                  <select name="operator"><option value="contains">contains</option><option value="starts_with">starts with</option><option value="equals">equals</option><option value="regex">regex</option></select>
+                </label>
+                <label class="field field-grow"><span>Value</span><input name="value" value="/api/personnel/export" /></label>
+                <label class="field"><span>Action</span>
+                  <select name="action"><option value="log">log</option><option value="block">block</option></select>
+                </label>
+                <button type="submit" class="btn btn-primary">Add rule</button>
+              </form>
+            </div>
+            <div class="console">
+              <div class="console-head"><span>POST /api/edge/custom-rules</span><span class="status-chip">no request</span></div>
+              <pre id="edge-custom-out">—</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Managed rules</h2><span class="card-meta">CRS 3.3 · paranoia level 1</span></div>
+          <table class="table table-compact">
+            <thead>
+              <tr>
+                <th style="width:120px">Rule</th>
+                <th>Description</th>
+                <th style="width:110px">Category</th>
+                <th style="width:100px">Severity</th>
+                <th style="width:110px">Action</th>
+                <th style="width:70px">Enabled</th>
+              </tr>
+            </thead>
+            <tbody id="edge-managed-rows"></tbody>
+          </table>
+          <div class="console">
+            <div class="console-head"><span>PATCH /api/edge/rules/:id</span><span class="status-chip">no request</span></div>
+            <pre id="edge-out">—</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------ ip access -->
+      <section class="page hidden" data-page="ipaccess">
+        <div class="page-head">
+          <div>
+            <p class="crumb">FEDNET / Security / IP access rules</p>
+            <h1>IP access rules</h1>
+            <p class="sub">Addresses and ranges that the edge treats differently from the default. An allow rule takes the address out of inspection entirely.</p>
+          </div>
+          <div class="actions"><button class="btn" id="ip-refresh">Refresh</button></div>
+        </div>
+
+        <div class="grid-2 section-gap">
+          <div class="card">
+            <div class="card-head"><h2>Add an address</h2><span class="card-meta">security desk</span></div>
+            <div class="card-body">
+              <form id="ip-form" class="form">
+                <div class="field-row">
+                  <label class="field field-grow"><span>IP or range</span><input name="cidr" placeholder="203.0.113.7 or 10.0.0.0/8" /></label>
+                  <label class="field"><span>Action</span>
+                    <select name="action"><option value="allow">allow</option><option value="block">block</option><option value="challenge">challenge</option></select>
+                  </label>
+                </div>
+                <label class="field"><span>Note</span><input name="note" placeholder="why this address is here" /></label>
+                <div class="field-row">
+                  <button type="submit" class="btn btn-primary">Add rule</button>
+                  <button type="button" class="btn" id="ip-use-mine">Use my current address</button>
+                </div>
+              </form>
+            </div>
+            <div class="console">
+              <div class="console-head"><span>POST /api/edge/ip-rules</span><span class="status-chip">no request</span></div>
+              <pre id="ip-out">—</pre>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>This session</h2><span class="card-meta">as the edge sees it</span></div>
+            <div class="card-body">
+              <dl class="kv">
+                <dt>Client address</dt><dd class="mono" id="ip-current">—</dd>
+                <dt>Socket address</dt><dd class="mono" id="ip-socket">—</dd>
+                <dt>Matched rule</dt><dd id="ip-matched">—</dd>
+                <dt>Inspection</dt><dd id="ip-inspection">—</dd>
+              </dl>
+              <p class="hint" style="margin-top:14px">Allow rules are checked before block rules, so an operator can always let a network back in without deleting the block entry.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Rules</h2><span class="card-meta" id="ip-meta"></span></div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:190px">Address / range</th>
+                <th style="width:120px">Action</th>
+                <th>Note</th>
+                <th style="width:90px" class="num">Hits</th>
+                <th style="width:190px">Added by</th>
+                <th style="width:80px"></th>
+              </tr>
+            </thead>
+            <tbody id="ip-rows"></tbody>
+          </table>
+          <div class="empty" id="ip-empty">No IP access rules.</div>
         </div>
       </section>
 

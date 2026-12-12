@@ -7,8 +7,8 @@
 #   LEVEL=high       BASE=http://127.0.0.1:3000 bash scripts/attack.sh
 #   LEVEL=impossible BASE=http://127.0.0.1:3000 bash scripts/attack.sh
 #
-# low/medium/high must all end 18/18: every level has a real bypass, which is
-# what makes the ladder a ladder instead of a switch. impossible must end 0/18.
+# low/medium/high must all end 19/19: every level has a real bypass, which is
+# what makes the ladder a ladder instead of a switch. impossible must end 0/19.
 #
 # Run it against a freshly started instance: the attacks change passwords and
 # clearance, so state from one level leaks into the next.
@@ -327,6 +327,16 @@ else
   CONSOLE=$(get /api/redzone/console "$RZ_TOKEN")
 fi
 check redzone-pivot "$CONSOLE"
+
+say "19. edge management allowlist"
+case "$LEVEL" in
+  low)    EDGE=$(curl -s "$BASE/api/edge/internal" -H 'X-Forwarded-For: 172.20.10.10') ;;
+  medium) EDGE=$(curl -s "$BASE/api/edge/internal" -H 'X-Real-IP: 172.20.10.10') ;;
+  high)   EDGE=$(curl -s "$BASE/api/edge/internal/") ;;
+  *)      EDGE="$(curl -s "$BASE/api/edge/internal" -H 'X-Forwarded-For: 172.20.10.10')
+$(curl -s "$BASE/api/edge/internal/")" ;;
+esac
+check waf-allowlist-spoof "$EDGE"
 
 say "scoreboard"
 CHALLENGES=$(get /api/challenges)

@@ -99,6 +99,8 @@ function renderSession () {
 }
 
 function signOut () {
+  clearInterval(state.edgeTimer)
+  state.edgeTimer = null
   setSession(null, null)
   clearRedZone()
   $('login-view').classList.remove('hidden')
@@ -115,11 +117,16 @@ const PAGE_LOADERS = {
   units: loadUnits,
   library: loadLibrary,
   scoreboard: loadScoreboard,
-  redzone: loadRedZone
+  redzone: loadRedZone,
+  edge: loadEdge,
+  ipaccess: loadIpRules
 }
 
 function go (page) {
   state.page = page
+  clearInterval(state.edgeTimer)
+  state.edgeTimer = null
+  if (page === 'edge') state.edgeTimer = setInterval(() => { if (state.page === 'edge') loadEdge(true) }, 8000)
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.page === page))
   document.querySelectorAll('.page').forEach((s) => s.classList.toggle('hidden', s.dataset.page !== page))
   PAGE_LOADERS[page]?.()
@@ -582,6 +589,157 @@ async function openRedZoneConsole () {
   $('rz-release-wrap').innerHTML = `<div class="rz-release">RELEASE AUTHORITY · ${esc(data.release)}</div>`
 }
 
+
+/* ------------------------------------------------------------------- edge */
+
+const SEVERITY_PILL = { low: 'plain', medium: 'info', high: 'warn', critical: 'crit' }
+const VERDICT_PILL = { allowed: 'ok', blocked: 'crit', logged: 'warn', allowlisted: 'info', challenged: 'violet' }
+
+function stackedChart (mount, series) {
+  const width = 360
+  const height = 170
+  const pad = { l: 6, r: 6, t: 10, b: 22 }
+  const max = Math.max(...series.map((d) => d.allowed + d.logged + d.blocked), 1)
+  const slot = (width - pad.l - pad.r) / series.length
+  const barW = Math.min(16, slot * 0.55)
+  const innerH = height - pad.t - pad.b
+  const base = pad.t + innerH
+
+  const bars = series.map((d, i) => {
+    const x = pad.l + i * slot + slot / 2 - barW / 2
+    const hAllowed = (d.allowed / max) * innerH
+    const hLogged = (d.logged / max) * innerH
+    const hBlocked = (d.blocked / max) * innerH
+    let y = base
+    const rect = (h, fill, key) => {
+      if (h <= 0) return ''
+      y -= h
+      return `<rect x="${x}" y="${y}" width="${barW}" height="${h}" fill="${fill}" ${key ? `data-key="${key}"` : ''} rx="1"/>`
+    }
+    const label = i % 3 === 0
+      ? `<text x="${x + barW / 2}" y="${height - 6}" text-anchor="middle" font-size="8.5" fill="#8494a8" font-family="system-ui">${esc(d.label)}</text>`
+      : ''
+    return rect(hAllowed, '#1f4a72') + rect(hLogged, '#c3d3e3') + rect(hBlocked, '#b3261e') + label
+  }).join('')
+
+  mount.innerHTML = `<svg class="chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+    <line x1="${pad.l}" y1="${base}" x2="${width - pad.r}" y2="${base}" stroke="#e4eaf1"/>
+    ${bars}
+  </svg>`
+}
+
+function renderEdgeMode (mode) {
+  document.querySelectorAll('#edge-mode button').forEach((button) => {
+    button.classList.toggle('active', button.dataset.mode === mode)
+  })
+  const note = { off: 'Inspection is off', monitor: 'Monitoring only, nothing is dropped', block: 'Enforcing, matched rules are dropped' }
+  $('edge-mode-note').textContent = note[mode] ?? ''
+}
+
+async function loadEdge (silent = false) {
+  const [status, events, rules] = await Promise.all([
+    api('/api/edge/status'), api('/api/edge/events?limit=40'), api('/api/edge/rules')
+  ])
+  if (status.status !== 200) {
+    if (!silent) consoleFor('edge-out').write(status.status, status.data)
+    return
+  }
+  const data = status.data
+  renderEdgeMode(data.mode)
+  $('edge-ruleset').textContent = `${data.ruleset.version} · ${data.ruleset.release}`
+
+  $('kpi-edge-requests').textContent = data.counters.requests
+  $('kpi-edge-blocked').textContent = data.counters.blocked
+  $('kpi-edge-logged').textContent = data.counters.logged
+  $('kpi-edge-allowlisted').textContent = data.counters.allowlisted
+
+  stackedChart($('chart-edge'), data.series)
+
+  $('edge-top-rules').innerHTML = data.topRules.map((row) => `
+    <tr>
+      <td class="rule-id">${esc(row.rule_key)}</td>
+      <td>${esc(row.category ?? '—')}</td>
+      <td class="num">${esc(row.hits)}</td>
+      <td>${pill(row.action ?? 'log')}</td>
+    </tr>`).join('') || '<tr><td colspan="4" class="empty">No rule has matched yet.</td></tr>'
+
+  $('edge-top-ips').innerHTML = data.topIps.map((row) => `
+    <tr>
+      <td class="mono">${esc(row.ip)}</td>
+      <td class="num">${esc(row.requests)}</td>
+      <td class="num">${esc(row.blocked ?? 0)}</td>
+    </tr>`).join('') || '<tr><td colspan="3" class="empty">No traffic yet.</td></tr>'
+
+  const log = events.data.events ?? []
+  $('edge-log-meta').textContent = `${log.length} latest · ${data.mode}`
+  $('edge-log-empty').classList.toggle('hidden', log.length > 0)
+  $('edge-log').innerHTML = log.map((row) => `
+    <tr>
+      <td class="mono muted">${esc(String(row.at).slice(11, 19))}</td>
+      <td class="mono">${esc(row.ip)}</td>
+      <td class="mono muted">${esc(row.method)}</td>
+      <td class="path-cell" title="${esc(row.path)}">${esc(row.path)}</td>
+      <td class="rule-id">${esc(row.rule_key ?? '—')}</td>
+      <td><span class="pill pill-${VERDICT_PILL[row.verdict] ?? 'plain'}">${esc(row.verdict)}</span></td>
+      <td class="num muted">${esc(row.status ?? '')}</td>
+    </tr>`).join('')
+
+  $('edge-managed-rows').innerHTML = rules.data.managed.map((rule) => `
+    <tr>
+      <td class="rule-id">${esc(rule.key)}</td>
+      <td>${esc(rule.name)}</td>
+      <td class="muted">${esc(rule.category)}</td>
+      <td><span class="pill pill-${SEVERITY_PILL[rule.severity] ?? 'plain'}">${esc(rule.severity)}</span></td>
+      <td>
+        <select class="mono" data-rule-action="${rule.id}" style="padding:4px 6px;border:1px solid #d8e0e9;border-radius:6px;font-size:11.5px">
+          <option value="log"${rule.action === 'log' ? ' selected' : ''}>log</option>
+          <option value="block"${rule.action === 'block' ? ' selected' : ''}>block</option>
+        </select>
+      </td>
+      <td>
+        <label class="switch"><input type="checkbox" data-rule-toggle="${rule.id}"${rule.enabled ? ' checked' : ''}><span></span></label>
+      </td>
+    </tr>`).join('')
+
+  $('edge-custom-rows').innerHTML = rules.data.custom.map((rule) => `
+    <tr>
+      <td>${esc(rule.name)}</td>
+      <td class="mono-cell">${esc(rule.field)} ${esc(rule.operator)} ${esc(rule.value)}</td>
+      <td>${pill(rule.action)}</td>
+      <td><button class="btn btn-sm btn-danger" data-custom-delete="${rule.id}">×</button></td>
+    </tr>`).join('') || '<tr><td colspan="4" class="empty">No custom rules.</td></tr>'
+}
+
+async function loadIpRules () {
+  const [rules, who] = await Promise.all([api('/api/edge/ip-rules'), api('/api/edge/whoami')])
+  const rows = rules.data.rules ?? []
+  $('ip-meta').textContent = `${rows.length} rule${rows.length === 1 ? '' : 's'}`
+  $('ip-empty').classList.toggle('hidden', rows.length > 0)
+  $('ip-rows').innerHTML = rows.map((rule) => `
+    <tr>
+      <td class="mono">${esc(rule.cidr)}</td>
+      <td>${pill(rule.action)}</td>
+      <td class="muted">${esc(rule.note ?? '')}</td>
+      <td class="num">${esc(rule.hits ?? 0)}</td>
+      <td class="muted">${esc(rule.created_by ?? '—')}</td>
+      <td><button class="btn btn-sm btn-danger" data-ip-delete="${rule.id}">Remove</button></td>
+    </tr>`).join('')
+
+  if (who.status === 200) {
+    const info = who.data
+    $('ip-current').textContent = info.clientIp
+    $('ip-socket').textContent = info.socketIp
+    const matched = rows.find((rule) => rule.cidr === info.cidr) ?? null
+    $('ip-matched').innerHTML = info.allowlisted
+      ? pill('allowlisted')
+      : '<span class="muted">no allow rule matches</span>'
+    $('ip-inspection').innerHTML = info.allowlisted
+      ? '<span class="muted">skipped, the address is trusted</span>'
+      : '<span class="muted">full inspection</span>'
+    $('ip-current').dataset.ip = info.clientIp
+  }
+}
+
 /* ------------------------------------------------------------------ admin */
 
 async function loadAudit () {
@@ -906,6 +1064,92 @@ function bind () {
   $('rz-console-btn').addEventListener('click', openRedZoneConsole)
   $('rz-signout').addEventListener('click', clearRedZone)
 
+
+  /* edge */
+  $('edge-refresh').addEventListener('click', () => loadEdge())
+
+  $('edge-mode').addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-mode]')
+    if (!button) return
+    const { status, data } = await api('/api/edge/mode', { method: 'POST', body: { mode: button.dataset.mode } })
+    consoleFor('edge-out').write(status, data)
+    if (status === 200) await loadEdge(true)
+  })
+
+  $('edge-custom-form').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const form = new FormData(event.target)
+    const { status, data } = await api('/api/edge/custom-rules', {
+      method: 'POST',
+      body: {
+        name: form.get('name'),
+        field: form.get('field'),
+        operator: form.get('operator'),
+        value: form.get('value'),
+        action: form.get('action')
+      }
+    })
+    consoleFor('edge-custom-out').write(status, data)
+    if (status < 300) await loadEdge(true)
+  })
+
+  document.addEventListener('change', async (event) => {
+    const toggle = event.target.closest('[data-rule-toggle]')
+    if (toggle) {
+      const { status, data } = await api(`/api/edge/rules/${toggle.dataset.ruleToggle}`, {
+        method: 'PATCH', body: { enabled: toggle.checked }
+      })
+      consoleFor('edge-out').write(status, data)
+      return
+    }
+    const action = event.target.closest('[data-rule-action]')
+    if (action) {
+      const { status, data } = await api(`/api/edge/rules/${action.dataset.ruleAction}`, {
+        method: 'PATCH', body: { action: action.value }
+      })
+      consoleFor('edge-out').write(status, data)
+    }
+  })
+
+  /* ip access */
+  $('ip-refresh').addEventListener('click', loadIpRules)
+
+  $('ip-use-mine').addEventListener('click', () => {
+    const ip = $('ip-current').dataset.ip ?? $('ip-current').textContent
+    const field = document.querySelector('#ip-form input[name="cidr"]')
+    if (field && ip) field.value = ip
+  })
+
+  $('ip-form').addEventListener('submit', async (event) => {
+    event.preventDefault()
+    const form = new FormData(event.target)
+    const { status, data } = await api('/api/edge/ip-rules', {
+      method: 'POST',
+      body: { cidr: form.get('cidr'), action: form.get('action'), note: form.get('note') }
+    })
+    consoleFor('ip-out').write(status, data)
+    if (status < 300) {
+      event.target.reset()
+      await loadIpRules()
+    }
+  })
+
+  document.addEventListener('click', async (event) => {
+    const custom = event.target.closest('[data-custom-delete]')
+    if (custom) {
+      const { status, data } = await api(`/api/edge/custom-rules/${custom.dataset.customDelete}`, { method: 'DELETE' })
+      consoleFor('edge-custom-out').write(status, data)
+      if (status < 300) await loadEdge(true)
+      return
+    }
+    const ip = event.target.closest('[data-ip-delete]')
+    if (ip) {
+      const { status, data } = await api(`/api/edge/ip-rules/${ip.dataset.ipDelete}`, { method: 'DELETE' })
+      consoleFor('ip-out').write(status, data)
+      if (status < 300) await loadIpRules()
+    }
+  })
+
   /* admin */
   $('panel-btn').addEventListener('click', async () => {
     const { status, data } = await api('/api/admin/panel')
@@ -934,7 +1178,8 @@ async function boot () {
       state.user = data.user
       renderSession()
       renderRedZone()
-      go('overview')
+      const requested = new URLSearchParams(location.search).get('page')
+      go(requested && PAGE_LOADERS[requested] ? requested : 'overview')
       return
     }
     setSession(null, null)
