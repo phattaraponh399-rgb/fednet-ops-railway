@@ -119,7 +119,8 @@ const PAGE_LOADERS = {
   scoreboard: loadScoreboard,
   redzone: loadRedZone,
   edge: loadEdge,
-  ipaccess: loadIpRules
+  ipaccess: loadIpRules,
+  trap: loadTrap
 }
 
 function go (page) {
@@ -773,6 +774,50 @@ async function loadIpRules () {
   }
 }
 
+
+/* -------------------------------------------------------------- agent trap */
+
+const SIGNAL_PILL = { crawl: 'info', 'key-read': 'warn', post: 'violet', 'key-submitted': 'crit' }
+
+async function loadTrap () {
+  const [status, events] = await Promise.all([api('/api/trap/status'), api('/api/trap/events?limit=60')])
+  if (status.status !== 200) return
+
+  const data = status.data
+  $('kpi-trap-crawls').textContent = data.counters.crawls
+  $('kpi-trap-keys').textContent = data.counters.keyReads
+  $('kpi-trap-posts').textContent = data.counters.posts
+  $('kpi-trap-addresses').textContent = data.counters.addresses
+
+  $('trap-surfaces').innerHTML = data.surfaces.map((surface) => `
+    <tr>
+      <td><a class="table-link" href="${esc(surface.path)}" target="_blank" rel="noopener">${esc(surface.name)}</a></td>
+      <td class="mono-cell">${esc(surface.path)}</td>
+      <td class="num">${esc(surface.hits)}</td>
+    </tr>`).join('')
+
+  $('trap-sources').innerHTML = data.sources.map((source) => `
+    <tr>
+      <td class="mono">${esc(source.ip)}</td>
+      <td class="num">${esc(source.hits)}</td>
+      <td class="num">${source.keys ? `<span class="pill pill-crit">${esc(source.keys)}</span>` : '<span class="muted">0</span>'}</td>
+      <td class="num">${esc(source.envs ?? 0)}</td>
+      <td class="muted">${esc(String(source.last_seen ?? '').slice(5, 16).replace('T', ' '))}</td>
+    </tr>`).join('') || '<tr><td colspan="5" class="empty">No client has posted yet.</td></tr>'
+
+  const log = events.data.events ?? []
+  $('trap-log-meta').textContent = `${log.length} signals`
+  $('trap-log-empty').classList.toggle('hidden', log.length > 0)
+  $('trap-log').innerHTML = log.map((event) => `
+    <tr>
+      <td class="mono muted">${esc(String(event.at).slice(11, 19))}</td>
+      <td class="mono">${esc(event.ip)}</td>
+      <td><span class="pill pill-${SIGNAL_PILL[event.signal] ?? 'plain'}">${esc(event.signal)}</span></td>
+      <td class="path-cell" title="${esc(event.path)}">${esc(event.path)}</td>
+      <td class="muted" style="max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(event.user_agent ?? '')}</td>
+    </tr>`).join('')
+}
+
 /* ------------------------------------------------------------------ admin */
 
 async function loadAudit () {
@@ -1165,6 +1210,9 @@ function bind () {
       consoleFor('edge-out').write(status, data)
     }
   })
+
+  /* agent trap */
+  $('trap-refresh').addEventListener('click', loadTrap)
 
   /* ip access */
   $('ip-refresh').addEventListener('click', loadIpRules)

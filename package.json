@@ -1,6 +1,6 @@
 {
   "name": "fednet-portal",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "description": "FEDNET: fictional US federal portal (case console, analyst workspace, operations desk, records library and a legacy enclave) built as a vulnerable-by-design lab where every flaw is a realistic developer mistake.",

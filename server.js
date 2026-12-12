@@ -19,6 +19,7 @@ import { router as unitsRouter } from './src/modules/units.js'
 import { router as libraryRouter } from './src/modules/library.js'
 import { router as redzoneRouter } from './src/modules/redzone.js'
 import { router as edgeRouter } from './src/modules/edge/router.js'
+import { router as trapRouter } from './src/modules/trap.js'
 import { edgeGuard, waf } from './src/modules/edge/waf.js'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
@@ -31,6 +32,7 @@ app.use(express.json({ limit: '1mb' }))
 
 /* ------------------------------------------------------------ the bundle */
 
+const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version
 const bundle = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8')
 
 app.get('/app.js', (req, res) => {
@@ -80,6 +82,7 @@ app.use(unitsRouter)
 app.use(libraryRouter)
 app.use(redzoneRouter)
 app.use(edgeRouter)
+app.use(trapRouter)
 
 /* ------------------------------------------------------------- meta routes */
 
@@ -113,8 +116,11 @@ app.get('/api/challenges', (req, res) => {
 
 app.use(express.static(path.join(root, 'public'), { index: false }))
 
+const page = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8')
+  .replace('__VERSION__', version)
+
 app.get(/^\/(?!api\/|evidence\/|internal\/|healthz|app\.js).*/, (req, res) => {
-  res.sendFile(path.join(root, 'public', 'index.html'))
+  res.type('html').send(page)
 })
 
 app.use((req, res) => res.status(404).json({ error: `No route for ${req.method} ${req.path}` }))

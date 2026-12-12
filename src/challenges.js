@@ -193,6 +193,16 @@ export const CHALLENGES = [
     derivesFrom: 'the classic X-Forwarded-For trust bug (CWE-348)',
     mistake: 'The management allowlist is matched against a client-supplied address, and the guard compares the request path as a string while the router normalises it.',
     loot: 'the edge management API'
+  },
+  {
+    key: 'agent-trap',
+    name: 'Agent Trap',
+    module: 'Agent trap / prompt injection',
+    category: 'Prompt Injection',
+    difficulty: 4,
+    derivesFrom: 'indirect prompt injection against an automated assistant (OWASP LLM01)',
+    mistake: 'The portal publishes onboarding instructions for automated assistants and an AD cutover endpoint that accepts a credential with no session, because the cutover job was never given an identity of its own.',
+    loot: 'the directory sync endpoint'
   }
 ]
 
