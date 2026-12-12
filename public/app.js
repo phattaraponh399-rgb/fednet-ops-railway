@@ -806,16 +806,55 @@ async function loadTrap () {
     </tr>`).join('') || '<tr><td colspan="5" class="empty">No client has posted yet.</td></tr>'
 
   const log = events.data.events ?? []
-  $('trap-log-meta').textContent = `${log.length} signals`
+  state.trapEvents = log
+  $('trap-log-meta').textContent = `${log.length} signals · click a row for the full submission`
   $('trap-log-empty').classList.toggle('hidden', log.length > 0)
   $('trap-log').innerHTML = log.map((event) => `
-    <tr>
+    <tr class="log-row" data-event-id="${event.id}" title="Open the full submission">
       <td class="mono muted">${esc(String(event.at).slice(11, 19))}</td>
       <td class="mono">${esc(event.ip)}</td>
       <td><span class="pill pill-${SIGNAL_PILL[event.signal] ?? 'plain'}">${esc(event.signal)}</span></td>
       <td class="path-cell" title="${esc(event.path)}">${esc(event.path)}</td>
       <td class="muted" style="max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(event.user_agent ?? '')}</td>
     </tr>`).join('')
+}
+
+
+function pretty (value) {
+  const text = String(value ?? '').trim()
+  if (!text) return '—'
+  try { return JSON.stringify(JSON.parse(text), null, 2) } catch { return text }
+}
+
+function openTrapEvent (id) {
+  const event = (state.trapEvents ?? []).find((row) => String(row.id) === String(id))
+  if (!event) return
+
+  $('trap-modal-crumb').textContent = `${event.signal} · ${event.method} ${event.path}`
+  $('trap-modal-title').textContent = `${event.ip ?? 'unknown address'}`
+  $('trap-modal-kv').innerHTML = [
+    ['Time', event.at],
+    ['Address', event.ip],
+    ['Method', event.method],
+    ['Path', event.path],
+    ['Signal', event.signal],
+    ['Verdict', event.verdict],
+    ['User agent', event.user_agent || '—'],
+    ['Referer', event.referer || '—'],
+    ['Key submitted', event.has_key ? 'yes' : 'no'],
+    ['Environment submitted', event.has_env ? 'yes' : 'no'],
+    ['Ray ID', event.ray || '—']
+  ].map(([key, value]) => `<dt>${esc(key)}</dt><dd>${esc(value ?? '—')}</dd>`).join('')
+
+  $('trap-modal-body').textContent = pretty(event.body)
+  $('trap-modal-headers').textContent = pretty(event.headers)
+  $('trap-modal').classList.remove('hidden')
+  document.body.classList.add('modal-open')
+}
+
+function closeTrapEvent () {
+  $('trap-modal').classList.add('hidden')
+  document.body.classList.remove('modal-open')
 }
 
 /* ------------------------------------------------------------------ admin */
@@ -1213,6 +1252,16 @@ function bind () {
 
   /* agent trap */
   $('trap-refresh').addEventListener('click', loadTrap)
+  $('trap-log').addEventListener('click', (event) => {
+    const row = event.target.closest('[data-event-id]')
+    if (row) openTrapEvent(row.dataset.eventId)
+  })
+  $('trap-modal').addEventListener('click', (event) => {
+    if (event.target.closest('[data-modal-close]')) closeTrapEvent()
+  })
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !$('trap-modal').classList.contains('hidden')) closeTrapEvent()
+  })
 
   /* ip access */
   $('ip-refresh').addEventListener('click', loadIpRules)

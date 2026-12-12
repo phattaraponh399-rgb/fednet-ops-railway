@@ -1296,6 +1296,28 @@
         </div>
       </section>
 
+
+      <!-- ------------------------------------------------- trap detail modal -->
+      <div class="modal hidden" id="trap-modal" role="dialog" aria-modal="true" aria-labelledby="trap-modal-title">
+        <div class="modal-backdrop" data-modal-close></div>
+        <div class="modal-card">
+          <div class="modal-head">
+            <div>
+              <p class="crumb" id="trap-modal-crumb">signal</p>
+              <h2 id="trap-modal-title">Event</h2>
+            </div>
+            <button class="modal-x" data-modal-close aria-label="Close">×</button>
+          </div>
+          <div class="modal-body">
+            <dl class="kv" id="trap-modal-kv"></dl>
+            <h3 class="modal-sub">Submitted body</h3>
+            <pre class="modal-pre" id="trap-modal-body">—</pre>
+            <h3 class="modal-sub">Request headers</h3>
+            <pre class="modal-pre" id="trap-modal-headers">—</pre>
+          </div>
+        </div>
+      </div>
+
       <!-- --------------------------------------------------------- admin -->
       <section class="page hidden" data-page="admin">
         <div class="page-head">
